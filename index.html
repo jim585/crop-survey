@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>作物生育期調查</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+:root { --字: #1b2420; --淡字: #55635c; --線: #b9c4be; --底: #f1f4f2; --面: #fff; --主: #14603f; --錯: #b3261e; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--底); color: var(--字); font: 17px/1.55 system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+header { background: var(--主); color: #fff; padding: 12px 16px; }
+h1 { font-size: 19px; margin: 0; max-width: 608px; margin-inline: auto; }
+h2 { font-size: 17px; margin: 0 0 6px; }
+main { max-width: 640px; margin: 0 auto; padding: 12px 12px 32px; }
+section, #門 { background: var(--面); border: 1px solid var(--線); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+label, legend, #自動時間 b { font-weight: 600; display: block; padding: 0; margin-bottom: 6px; }
+small { font-weight: 400; color: var(--淡字); margin-left: 8px; font-size: 15px; }
+input, select, textarea { font: inherit; color: inherit; width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid #7d8b84; border-radius: 6px; background: #fff; }
+.選項 { display: flex; flex-wrap: wrap; gap: 8px; }
+.選項 label { margin: 0; font-weight: 400; position: relative; }
+.選項 input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; min-height: 0; margin: 0; }
+.選項 span { display: flex; align-items: center; min-height: 48px; padding: 8px 16px; border: 1px solid #7d8b84; border-radius: 6px; }
+.選項 input:checked + span { background: var(--主); border-color: var(--主); color: #fff; font-weight: 600; }
+:focus-visible, .選項 input:focus-visible + span, .照片 input:focus-visible + span { outline: 3px solid #e09f1f; outline-offset: 2px; }
+.組, .題 { margin-bottom: 18px; }
+#單位, #其他單位 { margin-bottom: 8px; }
+.題:last-child { margin-bottom: 0; }
+.組 { margin-top: 10px; margin-bottom: 10px; }
+button { font: inherit; min-height: 48px; padding: 10px 18px; border: 1px solid var(--主); border-radius: 6px; background: #fff; color: var(--主); font-weight: 600; cursor: pointer; }
+.主要 { width: 100%; background: var(--主); color: #fff; }
+button:disabled, fieldset:disabled { opacity: .6; }
+.錯 { color: var(--錯); margin: 6px 0 0; font-weight: 600; }
+.錯:empty, #送出訊息:empty { display: none; }
+.提示 { color: var(--淡字); margin: 6px 0 0; font-size: 15px; }
+.照片 { margin-bottom: 12px; }
+.照片 label { position: relative; display: flex; align-items: center; gap: 12px; margin: 0; padding: 8px; border: 1px dashed #7d8b84; border-radius: 6px; min-height: 72px; }
+.照片.有圖 label { border-style: solid; }
+.照片 input { position: absolute; inset: 0; opacity: 0; height: 100%; padding: 0; }
+.照片 img { width: 72px; height: 72px; object-fit: cover; border-radius: 4px; }
+.照片 .動作 { margin-left: auto; color: var(--主); white-space: nowrap; }
+#自動時間 { display: flex; flex-wrap: wrap; gap: 0 12px; }
+#自動時間 b { margin: 0; }
+#地點文字 { margin: 0 0 10px; }
+#地圖 { height: 260px; margin-top: 10px; border-radius: 6px; background: var(--底); z-index: 0; }
+#門 .主要 { margin-top: 14px; }
+#送出列 { position: sticky; bottom: 0; z-index: 2; background: var(--底); padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); }
+#送出訊息 { margin: 0 0 8px; font-weight: 600; color: var(--錯); }
+#完成標題 { font-size: 24px; color: var(--主); }
+.leaflet-control-layers label { font-weight: 400; margin: 0; padding: 6px 4px; font-size: 15px; }
+.leaflet-control-layers input { width: auto; min-height: 0; margin: 0 6px 0 0; vertical-align: middle; }
+
+</style>
+</head>
+<body>
+<header><h1>作物生育期調查</h1></header>
+<main>
+  <form id="門" hidden>
+    <label for="通行碼">通行碼</label>
+    <input id="通行碼" type="password" autocomplete="off" required>
+    <p class="錯" id="門錯" role="alert"></p>
+    <button class="主要">進入</button>
+  </form>
+
+  <form id="表" novalidate hidden>
+    <fieldset id="全部" class="無框">
+      <section>
+        <label for="作物">作物</label>
+        <select id="作物"></select>
+        <p class="錯" data-錯="作物"></p>
+      </section>
+      <div id="其餘" hidden>
+        <section>
+          <label for="單位">單位</label>
+          <select id="單位"></select>
+          <input id="其他單位" placeholder="輸入單位名稱" aria-label="其他單位名稱" maxlength="60" hidden>
+          <p class="錯" data-錯="單位"></p>
+          <fieldset class="組" id="拍攝者類型組">
+            <legend>拍攝者</legend>
+            <div class="選項">
+              <label><input type="radio" name="拍攝者類型" value="帳號" checked><span>帳號名稱</span></label>
+              <label><input type="radio" name="拍攝者類型" value="姓名"><span>姓名</span></label>
+            </div>
+          </fieldset>
+          <input id="拍攝者" aria-labelledby="拍攝者提示" maxlength="60" autocomplete="off" autocapitalize="none">
+          <p class="提示" id="拍攝者提示"></p>
+          <p class="錯" data-錯="拍攝者"></p>
+        </section>
+        <section>
+          <fieldset class="組">
+            <legend>照片來源</legend>
+            <div class="選項">
+              <label><input type="radio" name="填報方式" value="現場拍照" checked><span>現場拍照</span></label>
+              <label><input type="radio" name="填報方式" value="相簿補登"><span>從相簿補登</span></label>
+            </div>
+          </fieldset>
+          <div id="照片們"></div>
+          <div id="自動時間"><b>調查時間</b><span id="時間文字">拍第一張照片時自動記錄</span></div>
+          <div id="手填時間" hidden>
+            <label for="調查時間">調查時間（照片拍攝的時間）</label>
+            <input id="調查時間" type="datetime-local">
+          </div>
+          <p class="錯" data-錯="調查時間"></p>
+        </section>
+        <section>
+          <h2>拍照地點</h2>
+          <p id="地點文字" role="status"></p>
+          <button type="button" id="定位">重新定位</button>
+          <div id="地圖"></div>
+          <p class="提示">位置不對時，點地圖上正確的位置。</p>
+          <p class="錯" data-錯="拍照地點"></p>
+        </section>
+        <section id="問項們"></section>
+        <section>
+          <label for="備註">備註<small>選填</small></label>
+          <textarea id="備註" rows="3" maxlength="1000"></textarea>
+        </section>
+      </div>
+    </fieldset>
+    <div id="送出列" hidden>
+      <p id="送出訊息" role="alert"></p>
+      <button class="主要" id="送出">送出</button>
+    </div>
+  </form>
+
+  <section id="完成" hidden>
+    <h2 id="完成標題" tabindex="-1">已送出</h2>
+    <p id="完成文字"></p>
+    <button class="主要" id="再填">再填一筆</button>
+  </section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+<script>
+// 各作物問項與填報規則。網頁、Google 接收程式、匯出程式共用這一份。
+// 問項順序就是匯出 CSV 的欄位順序。來源：ClickUp E_110_13-277 各子任務。
+var 作物設定 = (function () {
+  var 單選 = function (名稱, 選項) { return { 名稱: 名稱, 類型: "單選", 必填: true, 選項: 選項 }; };
+  var 數字 = function (名稱, 單位, 其他) { return Object.assign({ 名稱: 名稱, 類型: "數字", 必填: false, 單位: 單位 }, 其他); };
+  var 照片 = function (名稱, 必填) { return { 名稱: "照片-" + 名稱, 類型: "照片", 必填: 必填 !== false }; };
+  var 果長 = 數字("果長", "公分"), 果寬 = 數字("果寬", "公分");
+  var 套袋 = [單選("套袋", ["無", "有"]), 數字("套袋數量", "", { 整數: true })];
+  var 場 = { 苗栗: "苗栗區農業改良場", 桃園: "桃園區農業改良場", 花蓮: "花蓮區農業改良場", 臺南: "臺南區農業改良場", 臺中: "臺中區農業改良場",
+    高雄: "高雄區農業改良場", 臺東: "臺東區農業改良場", 農試所: "農業試驗所", 嘉義: "農業試驗所-嘉義農業試驗分所",
+    鳳山: "農業試驗所-鳳山熱帶園藝試驗分所", 蕉研所: "財團法人台灣香蕉研究所" };
+  var 全株與花果 = [照片("全株"), 照片("花/果")];
+  var 遠近照 = [照片("遠照"), 照片("近照")];
+  var 釋迦生育期 = 單選("生育期", ["生長期 (未修剪)", "生長期 (有修剪)", "開花期", "結果期 (未套袋)", "結果期 (有套袋)", "採收期 (開始)", "採收期 (進行中)", "採收期 (結束)"]);
+  var 釋迦照片 = [照片("全園"), 照片("全株"), 照片("花/果", false)];
+
+  return [
+    { 作物: "酪梨", 單位: [場.嘉義, 場.臺南, 場.臺東], 問項: [
+      單選("品種", ["紅心圓"]), 單選("生育期", ["開花期", "幼果期/生理落果期", "果實膨大期", "成熟期/採收期", "營養生長期"])]
+      .concat(套袋, 全株與花果, [果長, 果寬]) },
+    { 作物: "鳳梨", 單位: [場.嘉義, 場.高雄, 場.臺南], 問項: [
+      單選("品種", ["台農17號-金鑽", "台農23號"]),
+      單選("生育期", ["營養生長期", "紅喉期", "開花期", "幼果期", "中果期(防曬)", "成熟期/採收期"]),
+      單選("防曬(套袋)", ["無", "有-紙袋", "有-黑網", "有-尼龍帽", "有-其他"]),
+      照片("全株1"), 照片("全株2"), 照片("全株3"), 照片("花/果1", false), 照片("花/果2", false), 照片("花/果3", false),
+      果長, 果寬, 數字("催花率", "%", { 上限: 100 })] },
+    { 作物: "番石榴", 單位: [場.鳳山, 場.臺中, 場.高雄], 問項: [
+      單選("品種", ["珍珠"]), 單選("生育期", ["修剪", "抽梢", "花芽分化", "套袋", "採收"])].concat(套袋, 全株與花果, [果長, 果寬]) },
+    { 作物: "芒果", 單位: [場.鳳山, 場.臺南, 場.高雄], 問項: [
+      單選("品種", ["愛文"]), 單選("生育期", ["開花期", "小果期", "套袋期"])].concat(套袋, 全株與花果, [果長, 果寬]) },
+    { 作物: "荔枝", 單位: [場.嘉義, 場.臺南, 場.高雄, 場.桃園, 場.臺中], 問項: [
+      單選("品種", ["玉荷包", "糯米糍", "黑葉"]),
+      單選("生育期", ["花序發育期 (BBCH 507-509)", "開花期-著果期(BBCH 615-702)", "果實發育期(BBCH 703)", "果實轉色期(BBCH 801)"])].concat(全株與花果) },
+    { 作物: "文旦", 單位: [場.苗栗, 場.桃園, 場.花蓮, 場.臺南], 問項: [
+      單選("品種", ["麻豆文旦"]), 單選("果園", ["1", "2", "3"]), 單選("植株", ["1", "2", "3"]),
+      單選("生育期", ["開花期", "生理落果期", "果實生長期", "採收期", "停梢至花芽分化"]),
+      照片("全株遠照"), 照片("全株近照"), 照片("梢/花/果", false), 果長, 果寬, 數字("著果量", "顆", { 整數: true })] },
+    { 作物: "鳳梨釋迦", 單位: [場.臺東], 問項: [單選("品種", ["Gefner"]), 釋迦生育期].concat(釋迦照片) },
+    { 作物: "大目釋迦", 單位: [場.臺東], 問項: [單選("品種", ["台東二號"]), 釋迦生育期].concat(釋迦照片) },
+    { 作物: "香蕉", 單位: [場.農試所, 場.蕉研所, 場.高雄], 問項: [
+      單選("品種", ["烏龍蕉", "其他"]), 單選("主要生育期", ["新植", "中株", "抽穗", "採收"]),
+      數字("田區面積", "公頃", { 必填: true }), 數字("田區總株數", "株", { 必填: true, 整數: true }),
+      數字("套袋比例", "%", { 必填: true, 上限: 100 }), 數字("代表株株高", "公尺"),
+      單選("疑似黃葉病狀況", ["無", "少量", "大量"]), 單選("疑似病毒病狀況", ["萎縮病", "嵌紋病", "兩者都有", "無"]), 照片("全田照片")] },
+    { 作物: "落花生", 單位: [場.農試所, 場.臺南, 場.臺中], 問項: [
+      單選("品種", ["台南17號", "台南選9號"]), 單選("生育期", ["幼苗期(含剛播種)", "開花結莢期", "充實期", "成熟採收期"])].concat(遠近照) },
+    { 作物: "大蒜", 單位: [場.臺南, 場.臺中], 問項: [
+      單選("品種", ["大片黑", "和美種"]), 單選("生育期", ["播種期", "營養生長期", "鱗芽(蒜瓣)分化與肥大期", "採收期"])].concat(遠近照) },
+    { 作物: "洋蔥", 單位: [場.高雄, 場.臺中, 場.臺南], 問項: [
+      單選("品種", ["101", "202", "203", "302", "505", "606", "708", "999", "3961", "坦克", "雷達", "Takii 13U"]),
+      單選("生育期", ["定植期", "葉片生育期", "鱗莖膨大期", "倒伏期", "成熟採收期"])].concat(遠近照) },
+  ];
+})();
+
+function 找作物(名稱) {
+  return 作物設定.filter(function (c) { return c.作物 === 名稱; })[0] || null;
+}
+
+function 時間正確(文字) {
+  var m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d):(\d\d)$/.exec(文字 || "");
+  if (!m) return false;
+  var d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]));
+  return d.toISOString().slice(0, 19).replace("T", " ") === 文字;
+}
+
+// 粗略的臺灣範圍（含澎湖、金門、馬祖），用來擋掉 0,0 或經緯度填反。
+function 座標正確(p) {
+  return !!p && typeof p.經度 === "number" && typeof p.緯度 === "number" &&
+    p.經度 >= 118 && p.經度 <= 123 && p.緯度 >= 21 && p.緯度 <= 27;
+}
+
+// 回傳 [{ 欄位, 訊息 }]，空陣列代表可以送出。現在 為「YYYY-MM-DD HH:mm:ss」臺灣時間。
+function 檢查回報(r, 現在) {
+  var 錯誤 = [], 記 = function (欄位, 訊息) { 錯誤.push({ 欄位: 欄位, 訊息: 訊息 }); };
+  var 有字 = function (v, 上限) { return typeof v === "string" && v.trim() !== "" && v.length <= 上限; };
+  var c = 找作物(r.作物);
+  if (!c) { 記("作物", "請選擇作物"); return 錯誤; }
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(r.事件編號 || "")) 記("事件編號", "事件編號格式錯誤");
+  if (!有字(r.單位, 60)) 記("單位", "請選擇或輸入單位");
+  if (["帳號", "姓名"].indexOf(r.拍攝者類型) < 0) 記("拍攝者類型", "請選擇填帳號或姓名");
+  if (!有字(r.拍攝者, 60)) 記("拍攝者", "請填拍攝者");
+  if (["現場拍照", "相簿補登"].indexOf(r.填報方式) < 0) 記("填報方式", "請選擇填報方式");
+  if (!時間正確(r.調查時間)) 記("調查時間", "請填調查時間");
+  else if (r.調查時間 > 現在) 記("調查時間", "調查時間不可晚於現在");
+  if (!座標正確(r.拍照座標) || ["定位", "地圖點選"].indexOf(r.拍照座標.來源) < 0) 記("拍照地點", "請定位或在地圖上點選拍照地點");
+  if (r.上傳座標 && (typeof r.上傳座標.經度 !== "number" || typeof r.上傳座標.緯度 !== "number")) 記("上傳地點", "上傳座標格式錯誤");
+  if (r.備註 && (typeof r.備註 !== "string" || r.備註.length > 1000)) 記("備註", "備註請在 1000 字以內");
+
+  var 答 = r.問項 || {}, 圖 = r.照片 || {}, 認得 = {};
+  c.問項.forEach(function (q) {
+    認得[q.名稱] = q.類型;
+    var v = q.類型 === "照片" ? 圖[q.名稱] : 答[q.名稱];
+    if (v === undefined || v === null || v === "") {
+      if (q.必填) 記(q.名稱, q.類型 === "照片" ? "請拍攝或選擇照片" : q.類型 === "單選" ? "請選擇" : "請填數字");
+    } else if (q.類型 === "照片") {
+      if (typeof v !== "string" || v.slice(0, 4) !== "/9j/") 記(q.名稱, "照片格式錯誤，請重新選擇");
+    } else if (q.類型 === "單選") {
+      if (q.選項.indexOf(v) < 0) 記(q.名稱, "選項不正確");
+    } else if (typeof v !== "number" || !isFinite(v) || v < 0) 記(q.名稱, "請填 0 以上的數字");
+    else if (q.整數 && Math.floor(v) !== v) 記(q.名稱, "請填整數");
+    else if (q.上限 !== undefined && v > q.上限) 記(q.名稱, "不可超過 " + q.上限);
+  });
+  Object.keys(答).forEach(function (k) { if (!認得[k] || 認得[k] === "照片") 記(k, "這個作物沒有此問項"); });
+  Object.keys(圖).forEach(function (k) { if (認得[k] !== "照片") 記(k, "這個作物沒有此照片欄位"); });
+  return 錯誤;
+}
+
+// 試算表欄位：共同欄位 + 所有作物的問項聯集 + 照片（依各作物的照片順序）。
+var 最多照片 = Math.max.apply(null, 作物設定.map(function (c) { return c.問項.filter(function (q) { return q.類型 === "照片"; }).length; }));
+var 試算表欄位 = (function () {
+  var 問項 = [], 照片 = [];
+  作物設定.forEach(function (c) { c.問項.forEach(function (q) { if (q.類型 !== "照片" && 問項.indexOf(q.名稱) < 0) 問項.push(q.名稱); }); });
+  for (var i = 1; i <= 最多照片; i++) 照片.push("照片" + i);
+  return ["作廢", "事件編號", "作物", "單位", "拍攝者", "拍攝者類型", "調查時間", "資料建立時間", "填報方式",
+    "經度", "緯度", "座標來源", "定位誤差(公尺)", "上傳經度", "上傳緯度", "上傳定位誤差(公尺)"].concat(問項, 照片, ["備註"]);
+})();
+
+if (typeof module !== "undefined") module.exports = { 作物設定: 作物設定, 找作物: 找作物, 檢查回報: 檢查回報, 試算表欄位: 試算表欄位 };
+
+</script>
+<script>
+"use strict";
+const 接收網址 = "https://script.google.com/macros/s/AKfycbyHYd3CQp82F6sffX6Vh0Rz2SVW6J4MMzuyQqQ0WTY1RlkD_xwdGhn99V9c0awKtQrY/exec";
+const 最長邊 = 2048;
+const $ = (id) => document.getElementById(id);
+const 記住 = {
+  讀(k) { try { return localStorage.getItem("生育期." + k) || ""; } catch { return ""; } },
+  寫(k, v) { try { localStorage.setItem("生育期." + k, v); } catch { /* 無痕模式存不了就算了 */ } },
+};
+const 選中 = (name) => document.querySelector(`input[name="${name}"]:checked`)?.value || "";
+// 一律用臺灣時間，不受手機時區影響。
+const 台灣時間 = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 19).replace("T", " ");
+
+let 狀態, 地圖, 標記;
+const 新狀態 = () => ({ 編號: crypto.randomUUID(), 照片: {}, 時間: "", 地點: null, 定位序: 0, 處理中: 0, 送過: false });
+
+/* ---------- 與接收程式溝通 ---------- */
+async function 呼叫(內容, 毫秒) {
+  const 停 = new AbortController(), 鐘 = setTimeout(() => 停.abort(), 毫秒);
+  try {
+    // 用 text/plain 送，Google 才不會要求瀏覽器先做跨網域預檢。
+    const res = await fetch(接收網址, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(內容), signal: 停.signal });
+    return await res.json();
+  } finally { clearTimeout(鐘); }
+}
+
+/* ---------- 通行碼 ---------- */
+function 顯示(哪個) { for (const id of ["門", "表", "完成"]) $(id).hidden = id !== 哪個; }
+$("門").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const 碼 = $("通行碼").value.trim(), 鈕 = $("門").querySelector("button");
+  $("門錯").textContent = ""; 鈕.disabled = true;
+  try {
+    const r = await 呼叫({ 動作: "檢查通行碼", 通行碼: 碼 }, 30000);
+    if (r.成功) { 記住.寫("通行碼", 碼); 顯示("表"); 更新地圖大小(); }
+    else $("門錯").textContent = r.訊息;
+  } catch { $("門錯").textContent = "連不上伺服器，請確認網路後再試一次"; }
+  鈕.disabled = false;
+});
+
+/* ---------- 依作物產生表單 ---------- */
+const 元 = (tag, 屬性 = {}, ...子) => { const el = Object.assign(document.createElement(tag), 屬性); el.append(...子); return el; };
+const 錯誤列 = (名) => { const p = 元("p", { className: "錯" }); p.dataset.錯 = 名; return p; };
+const 選填 = (q) => (q.必填 ? [] : [元("small", { textContent: "選填" })]);
+
+function 畫問項(c) {
+  $("問項們").replaceChildren(...c.問項.filter((q) => q.類型 !== "照片").map((q, i) => {
+    if (q.類型 === "單選") {
+      const 選項 = 元("div", { className: "選項" }, ...q.選項.map((v) =>
+        元("label", {}, 元("input", { type: "radio", name: "問項" + i, value: v, checked: q.選項.length === 1 }), 元("span", { textContent: v }))));
+      const f = 元("fieldset", { className: "題" }, 元("legend", {}, q.名稱), 選項, 錯誤列(q.名稱));
+      f.dataset.單選 = q.名稱;
+      return f;
+    }
+    const id = "數字" + i;
+    const input = 元("input", { type: "number", id, min: 0, step: q.整數 ? 1 : "any", inputMode: q.整數 ? "numeric" : "decimal" });
+    input.dataset.數字 = q.名稱;
+    return 元("div", { className: "題" }, 元("label", { htmlFor: id }, q.名稱 + (q.單位 ? `（${q.單位}）` : ""), ...選填(q)), input, 錯誤列(q.名稱));
+  }));
+}
+
+function 畫照片(c) {
+  const 現場 = 選中("填報方式") === "現場拍照";
+  $("照片們").replaceChildren(...c.問項.filter((q) => q.類型 === "照片").map((q) => {
+    const 有 = 狀態.照片[q.名稱];
+    const input = 元("input", { type: "file", accept: "image/*" });
+    if (現場) input.setAttribute("capture", "environment");
+    input.setAttribute("aria-label", q.名稱);
+    input.addEventListener("change", () => input.files[0] && 收照片(c, q.名稱, input.files[0]));
+    const 文字 = 元("span", {}, q.名稱.replace("照片-", ""), ...選填(q));
+    const 動作 = 元("span", { className: "動作", textContent: 有 ? "重選" : 現場 ? "拍照" : "選照片" });
+    const 圖 = 有 ? [元("img", { src: "data:image/jpeg;base64," + 有, alt: "" })] : [];
+    return 元("div", { className: "照片" + (有 ? " 有圖" : "") }, 元("label", {}, input, ...圖, 文字, 動作), 錯誤列(q.名稱));
+  }));
+}
+
+function 換作物(名) {
+  const c = 找作物(名);
+  $("其餘").hidden = $("送出列").hidden = !c;
+  if (!c) return;
+  const 上次 = 記住.讀("單位");
+  $("單位").replaceChildren(元("option", { value: "", textContent: "請選擇" }), ...c.單位.map((u) => 元("option", { textContent: u })), 元("option", { value: "其他", textContent: "其他" }));
+  $("單位").value = c.單位.includes(上次) ? 上次 : "";
+  if (c.單位.length === 1 && !$("單位").value) $("單位").value = c.單位[0];
+  $("其他單位").hidden = $("單位").value !== "其他";
+  狀態.照片 = {}; 狀態.送過 = false;
+  清時間地點();
+  畫問項(c); 畫照片(c); 清錯誤();
+  更新地圖大小();
+}
+
+/* ---------- 照片 ---------- */
+async function 收照片(c, 名, 檔) {
+  const 這筆 = 狀態;
+  這筆.處理中++; $("送出").disabled = true;
+  // 第一張照片決定調查時間與拍照地點。
+  if (選中("填報方式") === "現場拍照" && !這筆.時間) { 這筆.時間 = 台灣時間(); 畫時間(); if (!這筆.地點) 定位(); }
+  try {
+    const 圖 = await 縮圖(檔);
+    if (這筆 === 狀態 && $("作物").value === c.作物) { 這筆.照片[名] = 圖; 畫照片(c); 重查(); }
+  } catch {
+    const p = document.querySelector(`[data-錯="${CSS.escape(名)}"]`);
+    if (p) p.textContent = "這張照片無法讀取，請重拍或換一張";
+  }
+  這筆.處理中--;
+  if (!狀態.處理中) $("送出").disabled = false;
+}
+
+async function 縮圖(檔) {
+  const url = URL.createObjectURL(檔);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const 比 = Math.min(1, 最長邊 / Math.max(img.naturalWidth, img.naturalHeight));
+    const 布 = 元("canvas", { width: Math.round(img.naturalWidth * 比), height: Math.round(img.naturalHeight * 比) });
+    布.getContext("2d").drawImage(img, 0, 0, 布.width, 布.height);
+    const 結果 = 布.toDataURL("image/jpeg", 0.85).split(",")[1];
+    布.width = 0; // 釋放記憶體，舊 iPhone 才不會撐爆
+    if (!結果 || !結果.startsWith("/9j/")) throw new Error("轉檔失敗");
+    return 結果;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/* ---------- 時間與地點 ---------- */
+function 清時間地點() {
+  狀態.時間 = ""; 狀態.地點 = null; 狀態.定位序++;
+  $("調查時間").value = "";
+  畫時間(); 畫地點();
+}
+function 畫時間() {
+  const 現場 = 選中("填報方式") === "現場拍照";
+  $("自動時間").hidden = !現場; $("手填時間").hidden = 現場; $("定位").hidden = !現場;
+  $("時間文字").textContent = 狀態.時間 ? 狀態.時間.slice(0, 16) : "拍第一張照片時自動記錄";
+}
+function 畫地點(訊息) {
+  const p = 狀態.地點;
+  $("地點文字").textContent = 訊息 || (p
+    ? `${p.緯度.toFixed(5)}, ${p.經度.toFixed(5)}（${p.來源 === "定位" ? `定位，誤差約 ${Math.round(p.誤差)} 公尺` : "地圖點選"}）`
+    : 選中("填報方式") === "現場拍照" ? "拍第一張照片時自動定位" : "請在地圖上點選照片拍攝的位置");
+  if (!地圖) return;
+  if (標記) { 標記.remove(); 標記 = null; }
+  if (p) {
+    標記 = L.circleMarker([p.緯度, p.經度], { radius: 10, color: "#fff", weight: 3, fillColor: "#b3261e", fillOpacity: 1 }).addTo(地圖);
+    if (p.來源 === "定位") 地圖.setView([p.緯度, p.經度], 17);
+  }
+}
+const 取位置 = (毫秒, 可用舊的) => new Promise((ok, no) => navigator.geolocation
+  ? navigator.geolocation.getCurrentPosition((g) => ok({ 經度: +g.coords.longitude.toFixed(7), 緯度: +g.coords.latitude.toFixed(7), 誤差: g.coords.accuracy }), no,
+    { enableHighAccuracy: true, timeout: 毫秒, maximumAge: 可用舊的 }) : no(new Error("不支援定位")));
+
+async function 定位() {
+  const 這筆 = 狀態, 序 = ++這筆.定位序;
+  畫地點("定位中…");
+  try {
+    const p = await 取位置(20000, 0);
+    if (這筆 !== 狀態 || 序 !== 這筆.定位序) return; // 期間換了作物或已在地圖點選
+    這筆.地點 = { ...p, 來源: "定位" };
+    畫地點(); 重查();
+  } catch (e) {
+    if (這筆 !== 狀態 || 序 !== 這筆.定位序) return;
+    畫地點(這筆.地點 ? "" : e.code === 1 ? "手機沒有允許定位。請到設定開啟，或直接在地圖上點選位置。" : "抓不到位置。請按「重新定位」，或直接在地圖上點選。");
+  }
+}
+function 開地圖() {
+  if (!window.L) { $("地圖").textContent = "地圖載入失敗，仍可用定位填報。"; return; }
+  地圖 = L.map("地圖").setView([23.7, 121], 7);
+  const 層 = (名) => L.tileLayer(`https://wmts.nlsc.gov.tw/wmts/${名}/default/GoogleMapsCompatible/{z}/{y}/{x}`, { maxZoom: 20, attribution: "內政部國土測繪中心" });
+  const 電子 = 層("EMAP").addTo(地圖);
+  L.control.layers({ 電子地圖: 電子, 航照: 層("PHOTO2") }, null, { collapsed: false }).addTo(地圖);
+  地圖.on("click", (e) => {
+    if ($("全部").disabled) return;
+    狀態.定位序++;
+    狀態.地點 = { 經度: +e.latlng.lng.toFixed(7), 緯度: +e.latlng.lat.toFixed(7), 來源: "地圖點選" };
+    畫地點(); 重查();
+  });
+}
+const 更新地圖大小 = () => 地圖 && 地圖.invalidateSize();
+
+/* ---------- 送出 ---------- */
+function 組回報() {
+  const 問項 = {};
+  document.querySelectorAll("[data-單選]").forEach((f) => { const v = f.querySelector("input:checked"); if (v) 問項[f.dataset.單選] = v.value; });
+  document.querySelectorAll("[data-數字]").forEach((i) => { if (i.value !== "") 問項[i.dataset.數字] = Number(i.value); else if (i.validity.badInput) 問項[i.dataset.數字] = "看不懂的數字"; });
+  const t = $("調查時間").value; // YYYY-MM-DDTHH:mm，有些瀏覽器會帶秒
+  return {
+    事件編號: 狀態.編號, 作物: $("作物").value,
+    單位: $("單位").value === "其他" ? $("其他單位").value.trim() : $("單位").value,
+    拍攝者: $("拍攝者").value.trim(), 拍攝者類型: 選中("拍攝者類型"), 填報方式: 選中("填報方式"),
+    調查時間: 選中("填報方式") === "現場拍照" ? 狀態.時間 : t && t.slice(0, 16).replace("T", " ") + ":00",
+    拍照座標: 狀態.地點, 上傳座標: null, 問項, 照片: 狀態.照片, 備註: $("備註").value.trim(),
+  };
+}
+function 清錯誤() { document.querySelectorAll("#表 .錯").forEach((p) => { p.textContent = ""; }); $("送出訊息").textContent = ""; }
+// 按過送出後，每補好一欄就更新紅字；不捲動畫面。
+function 重查() { if (狀態.送過 && !$("全部").disabled) 標錯誤(檢查回報(組回報(), 台灣時間())); }
+function 標錯誤(們) {
+  清錯誤();
+  let 第一 = null;
+  for (const e of 們) {
+    const p = document.querySelector(`#表 [data-錯="${CSS.escape(e.欄位)}"]`);
+    if (!p) continue;
+    p.textContent = e.訊息;
+    if (!第一 || p.compareDocumentPosition(第一) & Node.DOCUMENT_POSITION_FOLLOWING) 第一 = p;
+  }
+  if (們.length) $("送出訊息").textContent = `還有 ${們.length} 個地方要補`;
+  return 第一;
+}
+function 顯示錯誤(們) {
+  狀態.送過 = true;
+  const 第一 = 標錯誤(們);
+  (第一?.parentElement || $("送出訊息")).scrollIntoView({ block: "center" });
+}
+
+$("表").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if ($("全部").disabled || 狀態.處理中) return;
+  const r = 組回報(), 錯 = 檢查回報(r, 台灣時間());
+  if (錯.length) return 顯示錯誤(錯);
+  清錯誤();
+  記住.寫($("單位").value === "其他" ? "其他單位" : "單位", r.單位); 記住.寫("拍攝者", r.拍攝者); 記住.寫("拍攝者類型", r.拍攝者類型);
+  $("全部").disabled = $("送出").disabled = true;
+  $("送出").textContent = "上傳中，請不要關閉…";
+  try {
+    r.上傳座標 = await 取位置(8000, 60000).catch(() => null);
+    const res = await 呼叫({ 動作: "送出", 通行碼: 記住.讀("通行碼") || $("通行碼").value.trim(), 回報: r }, 180000);
+    if (res.成功) 送完(r, res.重複);
+    else if (res.原因 === "通行碼") { 顯示("門"); $("門錯").textContent = "通行碼已更換，請重新輸入。剛才填的內容還在。"; }
+    else if (res.錯誤) 顯示錯誤(res.錯誤);
+    else $("送出訊息").textContent = res.訊息;
+  } catch {
+    $("送出訊息").textContent = "沒有收到送達確認。內容還在，請確認網路後再按一次送出，不會重複。";
+  }
+  $("全部").disabled = $("送出").disabled = false;
+  $("送出").textContent = "送出";
+});
+
+function 送完(r, 重複) {
+  $("完成文字").textContent = `${r.作物}，${Object.keys(r.照片).length} 張照片，調查時間 ${r.調查時間.slice(0, 16)}。`
+    + (重複 ? "這筆先前就已送達；如果重送前改過內容，修改不會存入，請告訴管理者。" : "");
+  狀態 = 新狀態();
+  $("備註").value = "";
+  換作物(r.作物);
+  顯示("完成"); $("完成標題").focus(); scrollTo(0, 0);
+}
+$("再填").addEventListener("click", () => { 顯示("表"); 更新地圖大小(); scrollTo(0, 0); });
+
+/* ---------- 啟動 ---------- */
+let 目前作物 = "";
+$("作物").replaceChildren(元("option", { value: "", textContent: "請選擇" }), ...作物設定.map((c) => 元("option", { textContent: c.作物 })));
+$("作物").addEventListener("change", () => {
+  if (Object.keys(狀態.照片).length && !confirm("換作物會清掉已拍的照片，確定要換嗎？")) { $("作物").value = 目前作物; return; }
+  目前作物 = $("作物").value; 換作物(目前作物);
+});
+$("單位").addEventListener("change", () => { $("其他單位").hidden = $("單位").value !== "其他"; });
+$("定位").addEventListener("click", 定位);
+const 畫拍攝者提示 = () => { $("拍攝者提示").textContent = 選中("拍攝者類型") === "帳號" ? "填 Field Watch 的帳號名稱。不清楚或忘記時，改選「姓名」。" : "填真實姓名。"; };
+document.querySelectorAll('input[name="拍攝者類型"]').forEach((i) => i.addEventListener("change", 畫拍攝者提示));
+let 目前方式 = "現場拍照";
+document.querySelectorAll('input[name="填報方式"]').forEach((i) => i.addEventListener("change", () => {
+  if (Object.keys(狀態.照片).length && !confirm("改變照片來源會清掉已選的照片，確定要改嗎？")) {
+    document.querySelector(`input[name="填報方式"][value="${目前方式}"]`).checked = true; return;
+  }
+  目前方式 = 選中("填報方式"); 狀態.照片 = {}; 清時間地點(); 畫照片(找作物($("作物").value));
+}));
+$("表").addEventListener("change", (e) => { if (e.target.type !== "file") 重查(); });
+addEventListener("beforeunload", (e) => { if (Object.keys(狀態.照片).length) e.preventDefault(); });
+addEventListener("DOMContentLoaded", () => { 開地圖(); 畫地點(); });
+
+狀態 = 新狀態();
+$("拍攝者").value = 記住.讀("拍攝者");
+$("其他單位").value = 記住.讀("其他單位");
+if (記住.讀("拍攝者類型") === "姓名") document.querySelector('input[name="拍攝者類型"][value="姓名"]').checked = true;
+畫拍攝者提示(); 畫時間();
+顯示(記住.讀("通行碼") ? "表" : "門");
+
+</script>
+</body>
+</html>
