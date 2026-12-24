@@ -37,8 +37,8 @@ button:disabled, fieldset:disabled { opacity: .6; }
 .錯:empty, #送出訊息:empty { display: none; }
 .提示 { color: var(--淡字); margin: 6px 0 0; font-size: 15px; }
 .照片 { margin-bottom: 12px; }
-.照片 label { position: relative; display: flex; align-items: center; gap: 12px; margin: 0; padding: 8px; border: 1px dashed #7d8b84; border-radius: 6px; min-height: 72px; }
-.照片.有圖 label { border-style: solid; }
+.照片 label, .照片 button { position: relative; width: 100%; color: inherit; background: none; text-align: left; display: flex; align-items: center; gap: 12px; margin: 0; padding: 8px; border: 1px dashed #7d8b84; border-radius: 6px; min-height: 72px; }
+.照片.有圖 label, .照片.有圖 button { border-style: solid; }
 .照片 input { position: absolute; inset: 0; opacity: 0; height: 100%; padding: 0; }
 .照片 img { width: 72px; height: 72px; object-fit: cover; border-radius: 4px; }
 .照片 .動作 { margin-left: auto; color: var(--主); white-space: nowrap; }
@@ -52,6 +52,13 @@ button:disabled, fieldset:disabled { opacity: .6; }
 #完成標題 { font-size: 24px; color: var(--主); }
 .leaflet-control-layers label { font-weight: 400; margin: 0; padding: 6px 4px; font-size: 15px; }
 .leaflet-control-layers input { width: auto; min-height: 0; margin: 0 6px 0 0; vertical-align: middle; }
+#相機 { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 12px; border: 0; background: #111; color: #fff; }
+#相機[open] { display: flex; flex-direction: column; gap: 10px; }
+#相機 p { margin: 0; font-weight: 600; }
+#相機訊息:empty { display: none; }
+#畫面, #定格 { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+.相機鈕 { display: flex; gap: 10px; padding-bottom: env(safe-area-inset-bottom); }
+.相機鈕 button { flex: 1; min-height: 56px; }
 
 </style>
 </head>
@@ -132,6 +139,18 @@ button:disabled, fieldset:disabled { opacity: .6; }
     <button class="主要" id="再填">再填一筆</button>
   </section>
 </main>
+<dialog id="相機" aria-label="拍照">
+  <p id="相機標題"></p>
+  <video id="畫面" autoplay playsinline muted></video>
+  <canvas id="定格" hidden></canvas>
+  <p id="相機訊息" role="alert"></p>
+  <div class="相機鈕">
+    <button type="button" id="相機取消">取消</button>
+    <button type="button" id="重拍" hidden>重拍</button>
+    <button type="button" id="快門" class="主要">拍照</button>
+    <button type="button" id="使用照片" class="主要" hidden>使用照片</button>
+  </div>
+</dialog>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
 <script>
 // 各作物問項與填報規則。網頁、Google 接收程式、匯出程式共用這一份。
@@ -315,18 +334,30 @@ function 畫問項(c) {
   }));
 }
 
+// iPhone 和 Android 版 Chrome 用系統相機，畫質較好。其他 Android 瀏覽器（三星網際網路、LINE 等）
+// 按拍照可能只跳出選檔畫面，所以直接在網頁裡開相機。
+const 要用內建相機 = (ua) => /Android/i.test(ua) && (!/Chrome\//.test(ua) || /SamsungBrowser|EdgA|OPR\/|; wv\)|Line\/|FBA[NV]|Instagram|MiuiBrowser|HeyTap|Vivo|Huawei/i.test(ua));
+
 function 畫照片(c) {
   const 現場 = 選中("填報方式") === "現場拍照";
+  const 內建相機 = 現場 && 要用內建相機(navigator.userAgent);
   $("照片們").replaceChildren(...c.問項.filter((q) => q.類型 === "照片").map((q) => {
     const 有 = 狀態.照片[q.名稱];
-    const input = 元("input", { type: "file", accept: "image/*" });
-    if (現場) input.setAttribute("capture", "environment");
-    input.setAttribute("aria-label", q.名稱);
-    input.addEventListener("change", () => input.files[0] && 收照片(c, q.名稱, input.files[0]));
     const 文字 = 元("span", {}, q.名稱.replace("照片-", ""), ...選填(q));
-    const 動作 = 元("span", { className: "動作", textContent: 有 ? "重選" : 現場 ? "拍照" : "選照片" });
+    const 動作 = 元("span", { className: "動作", textContent: 有 ? (內建相機 ? "重拍" : "重選") : 現場 ? "拍照" : "選照片" });
     const 圖 = 有 ? [元("img", { src: "data:image/jpeg;base64," + 有, alt: "" })] : [];
-    return 元("div", { className: "照片" + (有 ? " 有圖" : "") }, 元("label", {}, input, ...圖, 文字, 動作), 錯誤列(q.名稱));
+    let 列;
+    if (內建相機) {
+      列 = 元("button", { type: "button" }, ...圖, 文字, 動作);
+      列.addEventListener("click", () => 開相機(c, q.名稱));
+    } else {
+      const input = 元("input", { type: "file", accept: "image/*" });
+      if (現場) input.setAttribute("capture", "environment");
+      input.setAttribute("aria-label", q.名稱);
+      input.addEventListener("change", () => input.files[0] && 收照片(c, q.名稱, input.files[0]));
+      列 = 元("label", {}, input, ...圖, 文字, 動作);
+    }
+    return 元("div", { className: "照片" + (有 ? " 有圖" : "") }, 列, 錯誤列(q.名稱));
   }));
 }
 
@@ -361,6 +392,60 @@ async function 收照片(c, 名, 檔) {
   這筆.處理中--;
   if (!狀態.處理中) $("送出").disabled = false;
 }
+
+/* ---------- 網頁內建相機（Android） ---------- */
+let 影像流 = null, 相機序 = 0, 拍好後 = null;
+function 相機按鈕(已拍) {
+  $("畫面").hidden = $("快門").hidden = 已拍; $("定格").hidden = !已拍; $("重拍").hidden = $("使用照片").hidden = !已拍;
+}
+function 關影像流() { 影像流?.getTracks().forEach((t) => t.stop()); 影像流 = null; $("畫面").srcObject = null; }
+async function 開相機(c, 名) {
+  const 序 = ++相機序;
+  拍好後 = (檔) => 收照片(c, 名, 檔);
+  $("相機標題").textContent = 名.replace("照片-", "");
+  $("相機訊息").textContent = "";
+  相機按鈕(false); $("快門").disabled = true;
+  $("相機").showModal();
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error("不支援");
+    const 流 = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 2048 }, height: { ideal: 1536 } } });
+    if (序 !== 相機序 || !$("相機").open) { 流.getTracks().forEach((t) => t.stop()); return; } // 等待期間已取消
+    影像流 = 流;
+    $("畫面").srcObject = 流;
+    await $("畫面").play();
+    $("快門").disabled = false;
+  } catch (e) {
+    if (序 !== 相機序 || !$("相機").open) return;
+    關影像流();
+    $("相機訊息").textContent = e.name === "NotAllowedError"
+      ? "沒有相機權限。請點網址列左側的圖示，把「相機」改成允許，再試一次。"
+      : "無法開啟相機。請關掉其他使用相機的 App，或改用 Chrome 開啟這個網頁。";
+    $("相機訊息").textContent += "也可以先用手機相機拍，再選「從相簿補登」。";
+  }
+}
+// 按下快門就把當下畫面畫到「定格」，之後的重拍、使用都只看這張圖。
+$("快門").addEventListener("click", () => {
+  const v = $("畫面"), 圖 = $("定格");
+  if (!v.videoWidth) return;
+  圖.width = v.videoWidth; 圖.height = v.videoHeight;
+  圖.getContext("2d").drawImage(v, 0, 0);
+  相機按鈕(true);
+});
+$("重拍").addEventListener("click", () => 相機按鈕(false));
+$("使用照片").addEventListener("click", () => {
+  const 收 = 拍好後;
+  $("使用照片").disabled = true;
+  $("定格").toBlob((b) => {
+    $("使用照片").disabled = false;
+    if (!b) { $("相機訊息").textContent = "照片沒有存成功，請重拍"; return; }
+    關相機();
+    收(b);
+  }, "image/jpeg", 0.95);
+});
+function 關相機() { 相機序++; 關影像流(); if ($("相機").open) $("相機").close(); }
+$("相機取消").addEventListener("click", 關相機);
+$("相機").addEventListener("cancel", 關相機); // 手機返回鍵
+document.addEventListener("visibilitychange", () => { if (document.hidden && 影像流) 關相機(); });
 
 async function 縮圖(檔) {
   const url = URL.createObjectURL(檔);
