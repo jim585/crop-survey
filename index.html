@@ -4,153 +4,264 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
 <title>作物生育期調查</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <style>
-:root { --字: #1b2420; --淡字: #55635c; --線: #b9c4be; --底: #f1f4f2; --面: #fff; --主: #14603f; --錯: #b3261e; }
+/* 尺寸與顏色取自 Figma「Android 對齊 iOS（提案）」：版面 412 寬、左右 16、欄位高 56、按鈕高 40 */
+:root { --主: #0066dd; --字: #1c1c1e; --淡字: #55565b; --框: #75777d; --淺框: #c6c7cc; --卡: #ebf3fd; --選: #dce8fc; --灰底: #f7f7f9; --深: #2f3033; --錯: #b3261e; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; background: var(--底); color: var(--字); font: 17px/1.55 system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
-header { background: var(--主); color: #fff; padding: 12px 16px; }
-h1 { font-size: 19px; margin: 0; max-width: 608px; margin-inline: auto; }
-h2 { font-size: 17px; margin: 0 0 6px; }
-main { max-width: 640px; margin: 0 auto; padding: 12px 12px 32px; }
-section, #門 { background: var(--面); border: 1px solid var(--線); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+html { background: #fff; }
+body { margin: 0; color: var(--字); font: 16px/1.5 Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; font-weight: 400; }
+ul { list-style: none; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-label, legend, #自動時間 b { font-weight: 600; display: block; padding: 0; margin-bottom: 6px; }
-small { font-weight: 400; color: var(--淡字); margin-left: 8px; font-size: 15px; }
-input, select, textarea { font: inherit; color: inherit; width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid #7d8b84; border-radius: 6px; background: #fff; }
-.選項 { display: flex; flex-wrap: wrap; gap: 8px; }
-.選項 label { margin: 0; font-weight: 400; position: relative; }
-.選項 input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; min-height: 0; margin: 0; }
-.選項 span { display: flex; align-items: center; min-height: 48px; padding: 8px 16px; border: 1px solid #7d8b84; border-radius: 6px; }
-.選項 input:checked + span { background: var(--主); border-color: var(--主); color: #fff; font-weight: 600; }
-:focus-visible, .選項 input:focus-visible + span, .照片 input:focus-visible + span { outline: 3px solid #e09f1f; outline-offset: 2px; }
-.組, .題 { margin-bottom: 18px; }
-#單位, #其他單位 { margin-bottom: 8px; }
-.題:last-child { margin-bottom: 0; }
-.組 { margin-top: 10px; margin-bottom: 10px; }
-button { font: inherit; min-height: 48px; padding: 10px 18px; border: 1px solid var(--主); border-radius: 6px; background: #fff; color: var(--主); font-weight: 600; cursor: pointer; }
-.主要 { width: 100%; background: var(--主); color: #fff; }
-button:disabled, fieldset:disabled { opacity: .6; }
-.錯 { color: var(--錯); margin: 6px 0 0; font-weight: 600; }
-.錯:empty, #送出訊息:empty { display: none; }
-.提示 { color: var(--淡字); margin: 6px 0 0; font-size: 15px; }
-.照片 { margin-bottom: 12px; }
-.照片 label, .照片 button { position: relative; width: 100%; color: inherit; background: none; text-align: left; display: flex; align-items: center; gap: 12px; margin: 0; padding: 8px; border: 1px dashed #7d8b84; border-radius: 6px; min-height: 72px; }
-.照片.有圖 label, .照片.有圖 button { border-style: solid; }
-.照片 input { position: absolute; inset: 0; opacity: 0; height: 100%; padding: 0; }
-.照片 img { width: 72px; height: 72px; object-fit: cover; border-radius: 4px; }
-.照片 .動作 { margin-left: auto; color: var(--主); white-space: nowrap; }
-#自動時間 { display: flex; flex-wrap: wrap; gap: 0 12px; }
-#自動時間 b { margin: 0; }
-#地點文字 { margin: 0 0 10px; }
-#地圖 { height: 260px; margin-top: 10px; border-radius: 6px; background: var(--底); z-index: 0; }
-#門 .主要 { margin-top: 14px; }
-#送出列 { position: sticky; bottom: 0; z-index: 2; background: var(--底); padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); }
-#送出訊息 { margin: 0 0 8px; font-weight: 600; color: var(--錯); }
-#完成標題 { font-size: 24px; color: var(--主); }
-.leaflet-control-layers label { font-weight: 400; margin: 0; padding: 6px 4px; font-size: 15px; }
-.leaflet-control-layers input { width: auto; min-height: 0; margin: 0 6px 0 0; vertical-align: middle; }
-#相機 { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 12px; border: 0; background: #111; color: #fff; }
+svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
+.頁 { max-width: 560px; margin: 0 auto; padding: 0 16px; min-height: 100dvh; }
+.有導覽 { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+.頂 { display: flex; align-items: center; gap: 4px; height: 64px; }
+.頂 h1 { font-size: 22px; line-height: 28px; }
+.置中 { justify-content: center; }
+h2 { font-size: 22px; line-height: 28px; padding: 10px 0; }
+small { display: block; font-size: 14px; color: var(--淡字); line-height: 20px; }
+
+button { font: 500 14px/20px inherit; font-family: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+.主鈕, .框鈕 { min-height: 40px; padding: 10px 24px; border-radius: 20px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.主鈕 { background: var(--主); color: #fff; }
+.框鈕 { border: 1px solid var(--框); color: var(--主); background: #fff; }
+.字鈕 { color: var(--主); min-height: 48px; padding: 0 12px; display: inline-flex; align-items: center; gap: 8px; }
+.圖鈕 { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 24px; }
+.頂 .圖鈕 { margin-left: -12px; }
+.主鈕 svg, .字鈕 svg { width: 18px; height: 18px; }
+.字鈕 svg { color: var(--字); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid var(--字); outline-offset: 2px; }
+
+/* 外框欄位：空的時候標籤在框內，有內容或聚焦時浮到框線上 */
+.欄 { position: relative; }
+.欄 input, .欄 select, .欄 textarea { font: inherit; color: inherit; width: 100%; min-height: 56px; padding: 15px 16px; border: 1px solid var(--框); border-radius: 4px; background: #fff; display: block; }
+.欄 textarea { resize: vertical; }
+.欄 select { appearance: none; padding-right: 48px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath fill='%231c1c1e' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") no-repeat right 12px center; }
+.欄 label { position: absolute; left: 12px; top: -9px; padding: 0 4px; background: #fff; font-size: 12px; line-height: 18px; color: var(--淡字); pointer-events: none; transition: top .12s, font-size .12s; max-width: calc(100% - 60px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.欄 :is(input, textarea):placeholder-shown:not(:focus) + label, .欄 select:invalid:not(:focus) + label { top: 16px; font-size: 16px; line-height: 24px; }
+.欄 :is(input, select, textarea):focus { outline: 0; border: 3px solid var(--主); padding-inline: 14px; }
+.欄 :focus + label { color: var(--主); }
+.欄 .圖鈕 { position: absolute; right: 4px; top: 4px; }
+.題 { margin-bottom: 28px; }
+#全部 { padding-top: 14px; }
+.助 { font-size: 12px; line-height: 16px; color: var(--淡字); padding: 4px 16px 0; }
+.錯 { font-size: 13px; line-height: 18px; color: var(--錯); padding: 4px 16px 0; font-weight: 500; }
+.錯:empty { display: none; }
+.有錯 .欄 :is(input, select, textarea), .有錯 .拍照欄, .有錯 #地圖 { border-color: var(--錯); }
+.有錯 .欄 label { color: var(--錯); }
+
+.單選 legend, .小標 b, #自動時間 b { font-size: 14px; font-weight: 700; padding: 0; }
+.單選 label { display: flex; align-items: center; min-height: 48px; }
+.單選 input { appearance: none; width: 20px; height: 20px; margin: 0 22px 0 14px; border: 2px solid #44464b; border-radius: 50%; flex: none; }
+.單選 input:checked { border-color: var(--主); background: radial-gradient(circle, var(--主) 0 5px, transparent 5.5px); }
+.單選 .錯 { padding-left: 0; }
+
+.拍照欄 { position: relative; display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 56px; padding: 0 12px 0 16px; border: 1px solid var(--框); border-radius: 4px; font-size: 16px; font-weight: 400; color: var(--淡字); text-align: left; }
+.拍照欄 svg { color: #000; }
+.拍照欄 input { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 0; }
+.拍照欄:focus-within { outline: 3px solid var(--主); }
+.照片標 { font-size: 13px; color: var(--淡字); margin-bottom: 4px; }
+.照片框 { position: relative; width: 160px; height: 160px; }
+.照片框 img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.照片框 .圖鈕 { position: absolute; right: 0; top: 0; }
+.照片框 .圖鈕::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--選); }
+.照片框 .圖鈕 svg { position: relative; }
+#自動時間 { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.小標 { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
+.小標 .字鈕 { margin-right: -12px; }
+#地圖 { height: 240px; border: 1px solid var(--淺框); border-radius: 4px; z-index: 0; background: var(--灰底); }
+
+#專案卡 { background: var(--卡); border-radius: 8px; padding: 8px; margin: 8px 0; }
+#專案卡 h2 { padding: 0; }
+#專案卡 p { font-size: 14px; line-height: 20px; margin-top: 4px; }
+#專案卡 .地 { display: flex; gap: 4px; align-items: center; font-size: 12px; line-height: 16px; margin-top: 20px; min-height: 24px; }
+#表 { padding-bottom: 150px; }
+#表 footer { position: fixed; inset: auto 0 0; z-index: 2; background: #fff; border-top: 1px solid var(--淺框); padding: 0 max(16px, calc(50% - 264px)) calc(12px + env(safe-area-inset-bottom)); }
+.設定列 { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; }
+#表 footer .設定列 { justify-content: flex-start; }
+.設定列 b { font-weight: 400; display: block; }
+.開關 { appearance: none; width: 52px; height: 32px; margin: 0; border: 2px solid var(--框); border-radius: 16px; background: #e9e9ec; position: relative; flex: none; cursor: pointer; }
+.開關::before { content: ""; position: absolute; left: 6px; top: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--框); transition: transform .12s; }
+.開關:checked { background: var(--主); border-color: var(--主); }
+.開關:checked::before { background: #fff; transform: translateX(20px) scale(1.5); }
+
+.工具列 { display: flex; align-items: center; gap: 4px; height: 56px; }
+#篩選 { appearance: none; font: 500 14px/20px inherit; font-family: inherit; color: var(--字); height: 32px; max-width: 112px; padding: 0 28px 0 15px; border: 1px solid var(--淺框); border-radius: 8px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") no-repeat right 8px center; margin-right: auto; }
+.工具列 .主鈕 { width: auto; white-space: nowrap; }
+.工具列 .字鈕 { white-space: nowrap; }
+#清單 li { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 8px 0; }
+#清單 img { width: 56px; height: 56px; object-fit: cover; flex: none; background: #dbdce0; }
+#清單 div { flex: 1; min-width: 0; }
+#清單 small { font-size: 12px; font-weight: 500; line-height: 16px; }
+#清單 .錯 { padding: 0; }
+#清單 .圖鈕 { margin-right: -12px; }
+#空 { text-align: center; padding: 78px 0; color: var(--淡字); white-space: pre-line; }
+
+#導覽 { position: fixed; inset: auto 0 0; z-index: 2; display: flex; background: var(--灰底); padding: 6px max(0px, calc(50% - 280px)) calc(8px + env(safe-area-inset-bottom)); }
+#導覽 button { flex: 1; font-size: 12px; line-height: 16px; }
+#導覽 span { display: grid; place-items: center; width: 56px; height: 32px; margin: 0 auto 4px; border-radius: 16px; }
+#導覽 [aria-current] span { background: var(--選); }
+
+#設定 h3 { font-size: 12px; line-height: 16px; font-weight: 500; padding: 16px 0 8px; color: var(--淡字); }
+#設定 .字鈕 { margin-right: -12px; }
+#設定 .框鈕 { margin: 24px 0; }
+
+.版本 { text-align: center; }
+
+#門 { display: flex; flex-direction: column; padding-top: 18vh; }
+#門 h1 { font-size: 24px; font-weight: 700; text-align: center; margin-bottom: 40px; }
+#門 .主鈕 { margin-top: 32px; }
+
+dialog { color: inherit; border: 0; padding: 0; }
+dialog::backdrop { background: rgb(0 0 0 / .4); }
+#選專案 { width: min(100% - 12px, 548px); max-width: none; max-height: 70dvh; margin: auto auto 0; border-radius: 28px 28px 0 0; background: #fff; padding: 0 16px calc(12px + env(safe-area-inset-bottom)); }
+#選專案 i { position: sticky; top: 0; display: block; height: 36px; background: #fff; }
+#選專案 i::before { content: ""; position: absolute; left: calc(50% - 16px); top: 16px; width: 32px; height: 4px; border-radius: 2px; background: var(--框); }
+#選專案 button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 56px; padding: 0 16px; font-size: 16px; font-weight: 400; border-bottom: 1px solid var(--淺框); }
+#選專案 li:last-child button { border: 0; }
+#詢問框 { width: 312px; border-radius: 28px; padding: 24px; }
+#詢問框 h2 { padding: 0 0 16px; font-size: 24px; line-height: 32px; }
+#詢問框 p { font-size: 14px; line-height: 20px; color: var(--淡字); }
+#詢問框 div { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 24px; }
+#詢問框 .主鈕 { width: auto; }
+#提示條 { position: fixed; z-index: 5; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(344px, 100% - 32px); display: flex; align-items: center; justify-content: space-between; background: var(--深); color: #f2f0f4; border-radius: 4px; padding-left: 16px; font-size: 14px; line-height: 20px; min-height: 48px; box-shadow: 0 2px 6px rgb(0 0 0 / .3); }
+#表:not([hidden]) ~ #提示條 { bottom: calc(136px + env(safe-area-inset-bottom)); }
+#提示條 span { padding: 10px 0; }
+
+#相機 { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 12px; background: #111; color: #fff; }
 #相機[open] { display: flex; flex-direction: column; gap: 10px; }
-#相機 p { margin: 0; font-weight: 600; }
 #相機訊息:empty { display: none; }
 #畫面, #定格 { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
 .相機鈕 { display: flex; gap: 10px; padding-bottom: env(safe-area-inset-bottom); }
-.相機鈕 button { flex: 1; min-height: 56px; }
+.相機鈕 button { flex: 1; min-height: 56px; border-radius: 28px; font-size: 16px; }
+.leaflet-control-layers label { font-size: 14px; padding: 4px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 </style>
 </head>
 <body>
-<header><h1>作物生育期調查</h1></header>
-<main>
-  <form id="門" hidden>
-    <label for="通行碼">通行碼</label>
-    <input id="通行碼" type="password" autocomplete="off" required>
-    <p class="錯" id="門錯" role="alert"></p>
-    <button class="主要">進入</button>
-  </form>
+<svg hidden>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M13 7h-2v4H7v2h4v4h2v-4h4v-2h-4V7zm-1-5C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+  <symbol id="i-place" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zM7 9c0-2.76 2.24-5 5-5s5 2.24 5 5c0 2.88-2.88 7.19-5 9.88C9.92 16.21 7 11.85 7 9z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+  <symbol id="i-delete" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM8 9h8v10H8V9zm7.5-5l-1-1h-5l-1 1H5v2h14V4z"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/><circle cx="12" cy="12" r="3.2"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zm0-10h4v6h6v-6h4l-7-7-7 7z"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M16 17.01V10h-2v7.01h-3L15 21l4-3.99h-3zM9 3L5 6.99h3V14h2V6.99h3L9 3z"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5v10z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></symbol>
+</svg>
 
-  <form id="表" novalidate hidden>
-    <fieldset id="全部" class="無框">
-      <section>
-        <label for="作物">作物</label>
-        <select id="作物"></select>
-        <p class="錯" data-錯="作物"></p>
-      </section>
-      <div id="其餘" hidden>
-        <section>
-          <label for="單位">單位</label>
-          <select id="單位"></select>
-          <input id="其他單位" placeholder="輸入單位名稱" aria-label="其他單位名稱" maxlength="60" hidden>
-          <p class="錯" data-錯="單位"></p>
-          <fieldset class="組" id="拍攝者類型組">
-            <legend>拍攝者</legend>
-            <div class="選項">
-              <label><input type="radio" name="拍攝者類型" value="帳號" checked><span>帳號名稱</span></label>
-              <label><input type="radio" name="拍攝者類型" value="姓名"><span>姓名</span></label>
-            </div>
-          </fieldset>
-          <input id="拍攝者" aria-labelledby="拍攝者提示" maxlength="60" autocomplete="off" autocapitalize="none">
-          <p class="提示" id="拍攝者提示"></p>
-          <p class="錯" data-錯="拍攝者"></p>
-        </section>
-        <section>
-          <fieldset class="組">
-            <legend>照片來源</legend>
-            <div class="選項">
-              <label><input type="radio" name="填報方式" value="現場拍照" checked><span>現場拍照</span></label>
-              <label><input type="radio" name="填報方式" value="相簿補登"><span>從相簿補登</span></label>
-            </div>
-          </fieldset>
-          <div id="照片們"></div>
-          <div id="自動時間"><b>調查時間</b><span id="時間文字">拍第一張照片時自動記錄</span></div>
-          <div id="手填時間" hidden>
-            <label for="調查時間">調查時間（照片拍攝的時間）</label>
-            <input id="調查時間" type="datetime-local">
-          </div>
-          <p class="錯" data-錯="調查時間"></p>
-        </section>
-        <section>
-          <h2>拍照地點</h2>
-          <p id="地點文字" role="status"></p>
-          <button type="button" id="定位">重新定位</button>
-          <div id="地圖"></div>
-          <p class="提示">位置不對時，點地圖上正確的位置。</p>
-          <p class="錯" data-錯="拍照地點"></p>
-        </section>
-        <section id="問項們"></section>
-        <section>
-          <label for="備註">備註<small>選填</small></label>
-          <textarea id="備註" rows="3" maxlength="1000"></textarea>
-        </section>
-      </div>
-    </fieldset>
-    <div id="送出列" hidden>
-      <p id="送出訊息" role="alert"></p>
-      <button class="主要" id="送出">送出</button>
-    </div>
-  </form>
+<form id="門" class="頁" hidden>
+  <h1>作物生育期調查</h1>
+  <div class="欄"><input id="通行碼" type="password" placeholder=" " autocomplete="off" autocapitalize="none" required><label for="通行碼">通行碼</label>
+    <button type="button" class="圖鈕" id="看通行碼" aria-label="顯示通行碼" aria-pressed="false"><svg><use href="#i-eye"/></svg></button></div>
+  <p class="錯" id="門錯" role="alert"></p>
+  <button class="主鈕">進入</button>
+</form>
 
-  <section id="完成" hidden>
-    <h2 id="完成標題" tabindex="-1">已送出</h2>
-    <p id="完成文字"></p>
-    <button class="主要" id="再填">再填一筆</button>
-  </section>
+<main id="首頁" class="頁 有導覽" hidden>
+  <header class="頂 置中"><h1>作物生育期調查</h1></header>
+  <h2 id="誰的紀錄"></h2>
+  <div class="工具列">
+    <select id="篩選" aria-label="篩選專案"></select>
+    <button type="button" class="字鈕" id="排序"><svg><use href="#i-swap"/></svg><span></span></button>
+    <button type="button" class="主鈕" id="全部上傳"><svg><use href="#i-upload"/></svg><span>全部上傳</span></button>
+  </div>
+  <ul id="清單"></ul>
+  <p id="空" hidden></p>
 </main>
+
+<main id="設定" class="頁 有導覽" hidden>
+  <header class="頂 置中"><h1>設定</h1></header>
+  <div class="設定列"><div><b id="設定單位"></b><small id="設定拍攝者"></small></div></div>
+  <h3>本機設定</h3>
+  <div class="設定列"><span>清除本機已上傳的紀錄</span><button type="button" class="字鈕" id="清除">清除</button></div>
+  <label class="設定列"><span>自動上傳</span><input type="checkbox" role="switch" id="自動上傳" class="開關"></label>
+  <button type="button" class="框鈕" id="換通行碼">更換通行碼</button>
+  <small class="版本">版本 2.0</small>
+</main>
+
+<nav id="導覽" hidden>
+  <button type="button" data-去="首頁"><span><svg><use href="#i-home"/></svg></span>首頁</button>
+  <button type="button" id="新增"><span><svg><use href="#i-add"/></svg></span>新增調查</button>
+  <button type="button" data-去="設定"><span><svg><use href="#i-settings"/></svg></span>設定</button>
+</nav>
+
+<form id="表" class="頁" novalidate hidden>
+  <header class="頂"><button type="button" class="圖鈕" id="離開" aria-label="關閉"><svg><use href="#i-close"/></svg></button><h1>新增調查資料</h1></header>
+  <div id="專案卡">
+    <h2 id="專案名"></h2>
+    <p id="第幾筆"></p>
+    <p class="地"><svg><use href="#i-place"/></svg><span id="地點文字" role="status"></span></p>
+  </div>
+  <h2>調查內容</h2>
+  <fieldset id="全部">
+    <div class="題"><div class="欄"><select id="單位" required></select><label for="單位">單位</label></div><p class="錯" data-錯="單位"></p></div>
+    <div class="題" id="其他單位題" hidden><div class="欄"><input id="其他單位" placeholder=" " maxlength="60"><label for="其他單位">單位名稱</label></div></div>
+    <fieldset class="題 單選">
+      <legend>拍攝者</legend>
+      <label><input type="radio" name="拍攝者類型" value="帳號" checked>帳號名稱</label>
+      <label><input type="radio" name="拍攝者類型" value="姓名">姓名</label>
+    </fieldset>
+    <div class="題"><div class="欄"><input id="拍攝者" placeholder=" " maxlength="60" autocomplete="off" autocapitalize="none" aria-describedby="拍攝者提示"><label for="拍攝者" id="拍攝者標籤"></label></div>
+      <p class="助" id="拍攝者提示"></p><p class="錯" data-錯="拍攝者"></p></div>
+    <fieldset class="題 單選">
+      <legend>照片來源</legend>
+      <label><input type="radio" name="填報方式" value="現場拍照" checked>現場拍照</label>
+      <label><input type="radio" name="填報方式" value="相簿補登">從相簿補登</label>
+    </fieldset>
+    <div id="照片們"></div>
+    <div class="題">
+      <p id="自動時間"><b>調查時間</b><span id="時間文字"></span></p>
+      <div class="欄 浮" id="手填時間" hidden><input id="調查時間" type="datetime-local"><label for="調查時間">調查時間（照片拍攝的時間）</label></div>
+      <p class="錯" data-錯="調查時間"></p>
+    </div>
+    <div class="題">
+      <div class="小標"><b>拍照地點</b><button type="button" class="字鈕" id="定位">重新定位</button></div>
+      <div id="地圖"></div>
+      <p class="助">位置不對時，點地圖上正確的位置。</p>
+      <p class="錯" data-錯="拍照地點"></p>
+    </div>
+    <div id="問項們"></div>
+    <div class="題"><div class="欄"><textarea id="備註" rows="2" placeholder=" " maxlength="1000"></textarea><label for="備註">備註</label></div><p class="助">選填</p></div>
+  </fieldset>
+  <footer>
+    <label class="設定列"><input type="checkbox" role="switch" id="繼續" class="開關"><span>繼續新增相同專案調查<small>按下儲存後不回到列表，新增下一筆</small></span></label>
+    <button class="主鈕" id="儲存">儲存</button>
+  </footer>
+</form>
+
+<dialog id="選專案" aria-label="選擇調查專案"><i></i><ul id="專案們"></ul></dialog>
+
+<dialog id="詢問框" aria-labelledby="問題">
+  <h2 id="問題"></h2><p id="問題說明"></p>
+  <div><button type="button" class="字鈕" id="答否"></button><button type="button" class="主鈕" id="答是"></button></div>
+</dialog>
+
 <dialog id="相機" aria-label="拍照">
   <p id="相機標題"></p>
   <video id="畫面" autoplay playsinline muted></video>
   <canvas id="定格" hidden></canvas>
   <p id="相機訊息" role="alert"></p>
   <div class="相機鈕">
-    <button type="button" id="相機取消">取消</button>
-    <button type="button" id="重拍" hidden>重拍</button>
-    <button type="button" id="快門" class="主要">拍照</button>
-    <button type="button" id="使用照片" class="主要" hidden>使用照片</button>
+    <button type="button" id="相機取消" class="框鈕">取消</button>
+    <button type="button" id="重拍" class="框鈕" hidden>重拍</button>
+    <button type="button" id="快門" class="主鈕">拍照</button>
+    <button type="button" id="使用照片" class="主鈕" hidden>使用照片</button>
   </div>
 </dialog>
+
+<div id="提示條" role="status" hidden><span></span><button type="button" aria-label="關閉提示"><svg><use href="#i-close"/></svg></button></div>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
 <script>
 // 各作物問項與填報規則。網頁、Google 接收程式、匯出程式共用這一份。
@@ -281,15 +392,18 @@ const $ = (id) => document.getElementById(id);
 const 記住 = {
   讀(k) { try { return localStorage.getItem("生育期." + k) || ""; } catch { return ""; } },
   寫(k, v) { try { localStorage.setItem("生育期." + k, v); } catch { /* 無痕模式存不了就算了 */ } },
+  自動: () => 記住.讀("自動上傳") !== "關",
 };
 const 選中 = (name) => document.querySelector(`input[name="${name}"]:checked`)?.value || "";
 // 一律用臺灣時間，不受手機時區影響。
 const 台灣時間 = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 19).replace("T", " ");
+const 元 = (tag, 屬性 = {}, ...子) => { const el = Object.assign(document.createElement(tag), 屬性); el.append(...子); return el; };
+const 圖示 = (名) => { const t = document.createElement("template"); t.innerHTML = `<svg><use href="#i-${名}"/></svg>`; return t.content.firstChild; };
+const 專案名 = (作物) => 作物 + "生育期調查";
 
-let 狀態, 地圖, 標記;
-const 新狀態 = () => ({ 編號: crypto.randomUUID(), 照片: {}, 時間: "", 地點: null, 定位序: 0, 處理中: 0, 送過: false });
+let 狀態, 地圖, 標記, 作物 = "";
+const 新狀態 = () => ({ 編號: crypto.randomUUID(), 照片: {}, 時間: "", 地點: null, 定位序: 0, 處理中: 0, 送過: false, 動過: false });
 
-/* ---------- 與接收程式溝通 ---------- */
 async function 呼叫(內容, 毫秒) {
   const 停 = new AbortController(), 鐘 = setTimeout(() => 停.abort(), 毫秒);
   try {
@@ -299,98 +413,242 @@ async function 呼叫(內容, 毫秒) {
   } finally { clearTimeout(鐘); }
 }
 
+const 取位置 = (毫秒, 可用舊的) => new Promise((ok, no) => navigator.geolocation
+  ? navigator.geolocation.getCurrentPosition((g) => ok({ 經度: +g.coords.longitude.toFixed(7), 緯度: +g.coords.latitude.toFixed(7), 誤差: g.coords.accuracy }), no,
+    { enableHighAccuracy: true, timeout: 毫秒, maximumAge: 可用舊的 }) : no(new Error("不支援定位")));
+
+
+/* ---------- 提示與詢問 ---------- */
+let 提示鐘;
+function 提示(話) {
+  $("提示條").firstElementChild.textContent = 話;
+  $("提示條").hidden = false;
+  clearTimeout(提示鐘);
+  提示鐘 = setTimeout(() => { $("提示條").hidden = true; }, 6000);
+}
+$("提示條").lastElementChild.addEventListener("click", () => { $("提示條").hidden = true; });
+
+let 回答 = null;
+function 詢問(問題, 說明, 是, 否 = "取消") {
+  回答?.(false);
+  $("問題").textContent = 問題; $("問題說明").textContent = 說明; $("答是").textContent = 是; $("答否").textContent = 否;
+  if (!$("詢問框").open) $("詢問框").showModal();
+  return new Promise((ok) => { 回答 = (v) => { 回答 = null; if ($("詢問框").open) $("詢問框").close(); ok(v); }; });
+}
+$("答是").addEventListener("click", () => 回答?.(true));
+$("答否").addEventListener("click", () => 回答?.(false));
+$("詢問框").addEventListener("cancel", (e) => { e.preventDefault(); 回答?.(false); });
+
+/* ---------- 換頁 ---------- */
+function 顯示(頁) {
+  for (const id of ["門", "首頁", "設定", "表"]) $(id).hidden = id !== 頁;
+  $("導覽").hidden = 頁 !== "首頁" && 頁 !== "設定";
+  document.querySelectorAll("#導覽 [data-去]").forEach((b) => (b.dataset.去 === 頁 ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
+  scrollTo(0, 0);
+}
+function 要通行碼(話 = "") { $("通行碼").value = ""; $("門錯").textContent = 話; 顯示("門"); }
+function 去首頁() {
+  if (!記住.讀("通行碼")) return 要通行碼("請重新輸入通行碼。待上傳的資料還在手機裡。");
+  顯示("首頁"); return 畫首頁();
+}
+document.querySelectorAll("#導覽 [data-去]").forEach((b) => b.addEventListener("click", () => (b.dataset.去 === "首頁" ? 去首頁() : (畫設定(), 顯示("設定")))));
+
 /* ---------- 通行碼 ---------- */
-function 顯示(哪個) { for (const id of ["門", "表", "完成"]) $(id).hidden = id !== 哪個; }
 $("門").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const 碼 = $("通行碼").value.trim(), 鈕 = $("門").querySelector("button");
+  const 碼 = $("通行碼").value.trim(), 鈕 = $("門").querySelector(".主鈕");
   $("門錯").textContent = ""; 鈕.disabled = true;
   try {
     const r = await 呼叫({ 動作: "檢查通行碼", 通行碼: 碼 }, 30000);
-    if (r.成功) { 記住.寫("通行碼", 碼); 顯示("表"); 更新地圖大小(); }
+    if (r.成功) { 記住.寫("通行碼", 碼); await 去首頁(); 檢查待傳(); }
     else $("門錯").textContent = r.訊息;
   } catch { $("門錯").textContent = "連不上伺服器，請確認網路後再試一次"; }
   鈕.disabled = false;
 });
+$("看通行碼").addEventListener("click", () => {
+  const 看 = $("通行碼").type === "password";
+  $("通行碼").type = 看 ? "text" : "password";
+  $("看通行碼").setAttribute("aria-pressed", 看);
+});
 
-/* ---------- 依作物產生表單 ---------- */
-const 元 = (tag, 屬性 = {}, ...子) => { const el = Object.assign(document.createElement(tag), 屬性); el.append(...子); return el; };
+/* ---------- 首頁 ---------- */
+let 新在前 = true, 畫序 = 0;
+$("篩選").replaceChildren(元("option", { value: "", textContent: "所有" }), ...作物設定.map((c) => 元("option", { textContent: c.作物 })));
+async function 畫首頁() {
+  const 序 = ++畫序;
+  let 全 = [];
+  try { 全 = await 紀錄.列出(); } catch { 提示("這個瀏覽器無法儲存紀錄，請不要使用無痕模式"); }
+  if (序 !== 畫序) return;
+  const 只看 = $("篩選").value, 要 = 全.filter((s) => !只看 || s.作物 === 只看).sort((a, b) => (新在前 ? b.存檔 - a.存檔 : a.存檔 - b.存檔));
+  $("誰的紀錄").textContent = `${記住.讀("拍攝者") || "我"}的調查紀錄`;
+  $("排序").querySelector("span").textContent = 新在前 ? "由新到舊" : "由舊到新";
+  $("全部上傳").disabled = 忙 || !全.some((s) => !s.已傳);
+  $("全部上傳").querySelector("span").textContent = 忙 ? "上傳中…" : "全部上傳";
+  $("空").hidden = 要.length > 0;
+  $("空").textContent = 只看 && 全.length ? "沒有這個專案的紀錄" : "無任何調查紀錄\n點擊下方「新增調查」開始新增";
+  $("清單").replaceChildren(...要.map((s) => {
+    const 文 = 元("div", {}, 元("small", { textContent: s.調查時間 }), 專案名(s.作物) + (s.已傳 ? "" : s.編號 === 正在傳 ? "・上傳中" : "・待上傳"));
+    if (s.退回) 文.append(元("p", { className: "錯", textContent: "被退回，" + s.退回 }));
+    const li = 元("li", {}, 元("img", { src: s.縮圖, alt: "" }), 文);
+    if (!s.已傳) {
+      const 刪 = 元("button", { type: "button", className: "圖鈕", disabled: s.編號 === 正在傳 }, 圖示("delete"));
+      刪.setAttribute("aria-label", `刪除 ${s.調查時間} ${s.作物}`);
+      刪.addEventListener("click", async () => {
+        if (!await 詢問("刪除這筆紀錄？", `${專案名(s.作物)}，${s.調查時間}。這筆還沒上傳，刪除後無法復原。`, "刪除")) return;
+        if (s.編號 === 正在傳) return 提示("這筆正在上傳，無法刪除");
+        await 紀錄.刪除(s.編號); 畫首頁();
+      });
+      li.append(刪);
+    }
+    return li;
+  }));
+}
+$("篩選").addEventListener("change", 畫首頁);
+$("排序").addEventListener("click", () => { 新在前 = !新在前; 畫首頁(); });
+$("全部上傳").addEventListener("click", () => 上傳(true));
+
+async function 檢查待傳() {
+  const 筆 = (await 紀錄.列出().catch(() => [])).filter((s) => !s.已傳 && !s.退回).length;
+  if (!筆 || !記住.讀("通行碼")) return;
+  if (記住.自動()) return 上傳(false);
+  if (navigator.onLine && await 詢問("偵測到未上傳", `您有 ${筆} 筆資料尚未上傳，現在幫您上傳嗎？`, "上傳", "先不用")) 上傳(false);
+}
+addEventListener("online", () => { if (記住.自動()) 上傳(false); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && 記住.自動() && $("門").hidden) 紀錄.列出().then((l) => l.some((s) => !s.已傳 && !s.退回) && 上傳(false), () => {}); });
+
+/* ---------- 設定 ---------- */
+function 畫設定() {
+  $("設定單位").textContent = 記住.讀("單位") || "尚未填過單位";
+  $("設定拍攝者").textContent = 記住.讀("拍攝者") || "尚未填過拍攝者";
+  $("自動上傳").checked = 記住.自動();
+}
+$("自動上傳").addEventListener("change", () => { 記住.寫("自動上傳", $("自動上傳").checked ? "開" : "關"); if ($("自動上傳").checked) 上傳(false); });
+$("清除").addEventListener("click", async () => {
+  const 傳過 = (await 紀錄.列出()).filter((s) => s.已傳);
+  if (!傳過.length) return 提示("沒有已上傳的紀錄");
+  if (!await 詢問("清除已上傳的紀錄？", `會從這支手機移除 ${傳過.length} 筆，已送出的資料不受影響。待上傳的會保留。`, "清除")) return;
+  for (const s of 傳過) await 紀錄.刪除(s.編號);
+  提示(`已清除 ${傳過.length} 筆`);
+});
+$("換通行碼").addEventListener("click", () => { 記住.寫("通行碼", ""); 要通行碼(); });
+
+/* ---------- 選專案、開關表單 ---------- */
+$("專案們").replaceChildren(...作物設定.map((c) => {
+  const b = 元("button", { type: "button" }, 專案名(c.作物), 圖示("right"));
+  b.addEventListener("click", () => { $("選專案").close(); 開表單(c.作物); });
+  return 元("li", {}, b);
+}));
+$("新增").addEventListener("click", () => { $("選專案").showModal(); $("選專案").scrollTop = 0; });
+$("選專案").addEventListener("click", (e) => { if (e.target === $("選專案")) $("選專案").close(); });
+
+function 開表單(名) {
+  history.pushState({ 表單: true }, "");
+  $("繼續").checked = false;
+  顯示("表"); 開地圖(); 新的一筆(名);
+}
+// 右上角關閉和手機返回鍵都走 popstate；填過東西時先問。
+$("離開").addEventListener("click", () => history.back());
+addEventListener("popstate", async () => {
+  if ($("表").hidden) return;
+  if (狀態.動過) {
+    history.pushState({ 表單: true }, "");
+    if (!await 詢問("放棄這筆調查？", "還沒按儲存，離開後填的內容和照片都會消失。", "放棄", "繼續填")) return;
+    狀態.動過 = false;
+    history.back();
+    return;
+  }
+  關相機(); 狀態 = 新狀態();
+  await 去首頁();
+});
+
+async function 新的一筆(名) {
+  作物 = 名; 狀態 = 新狀態();
+  const c = 找作物(名), 上次 = 記住.讀("單位");
+  $("專案名").textContent = 專案名(名);
+  $("單位").replaceChildren(元("option", { value: "" }), ...c.單位.map((u) => 元("option", { textContent: u })), 元("option", { value: "其他", textContent: "其他" }));
+  $("單位").value = c.單位.includes(上次) ? 上次 : c.單位.length === 1 ? c.單位[0] : "";
+  $("其他單位題").hidden = true;
+  $("備註").value = "";
+  清時間地點(); 畫問項(c); 畫照片(c); 清錯誤();
+  scrollTo(0, 0);
+  $("第幾筆").textContent = "";
+  const 筆 = (await 紀錄.列出().catch(() => [])).filter((s) => s.作物 === 名).length + 1;
+  $("第幾筆").textContent = `您正在執行第 ${筆} 筆調查`;
+}
+
+/* ---------- 依作物產生問項 ---------- */
 const 錯誤列 = (名) => { const p = 元("p", { className: "錯" }); p.dataset.錯 = 名; return p; };
-const 選填 = (q) => (q.必填 ? [] : [元("small", { textContent: "選填" })]);
+const 助 = (q) => (q.必填 ? [] : [元("p", { className: "助", textContent: "選填" })]);
 
+// 依設計稿：選項 5 個以內用單選鈕，超過用下拉選單。
 function 畫問項(c) {
   $("問項們").replaceChildren(...c.問項.filter((q) => q.類型 !== "照片").map((q, i) => {
-    if (q.類型 === "單選") {
-      const 選項 = 元("div", { className: "選項" }, ...q.選項.map((v) =>
-        元("label", {}, 元("input", { type: "radio", name: "問項" + i, value: v, checked: q.選項.length === 1 }), 元("span", { textContent: v }))));
-      const f = 元("fieldset", { className: "題" }, 元("legend", {}, q.名稱), 選項, 錯誤列(q.名稱));
+    const id = "問項" + i;
+    if (q.類型 === "單選" && q.選項.length <= 5) {
+      const f = 元("fieldset", { className: "題 單選" }, 元("legend", { textContent: q.名稱 }),
+        ...q.選項.map((v) => 元("label", {}, 元("input", { type: "radio", name: id, value: v, checked: q.選項.length === 1 }), v)), 錯誤列(q.名稱));
       f.dataset.單選 = q.名稱;
       return f;
     }
-    const id = "數字" + i;
-    const input = 元("input", { type: "number", id, min: 0, step: q.整數 ? 1 : "any", inputMode: q.整數 ? "numeric" : "decimal" });
-    input.dataset.數字 = q.名稱;
-    return 元("div", { className: "題" }, 元("label", { htmlFor: id }, q.名稱 + (q.單位 ? `（${q.單位}）` : ""), ...選填(q)), input, 錯誤列(q.名稱));
+    let 欄;
+    if (q.類型 === "單選") {
+      欄 = 元("select", { id, required: true }, 元("option", { value: "" }), ...q.選項.map((v) => 元("option", { textContent: v })));
+      欄.dataset.下拉 = q.名稱;
+    } else {
+      欄 = 元("input", { type: "number", id, min: 0, step: q.整數 ? 1 : "any", inputMode: q.整數 ? "numeric" : "decimal", placeholder: " " });
+      欄.dataset.數字 = q.名稱;
+    }
+    return 元("div", { className: "題" }, 元("div", { className: "欄" }, 欄, 元("label", { htmlFor: id, textContent: q.名稱 + (q.單位 ? `（${q.單位}）` : "") })), ...助(q), 錯誤列(q.名稱));
   }));
 }
 
+/* ---------- 照片 ---------- */
 // iPhone 和 Android 版 Chrome 用系統相機，畫質較好。其他 Android 瀏覽器（三星網際網路、LINE 等）
 // 按拍照可能只跳出選檔畫面，所以直接在網頁裡開相機。
 const 要用內建相機 = (ua) => /Android/i.test(ua) && (!/Chrome\//.test(ua) || /SamsungBrowser|EdgA|OPR\/|; wv\)|Line\/|FBA[NV]|Instagram|MiuiBrowser|HeyTap|Vivo|Huawei/i.test(ua));
 
 function 畫照片(c) {
-  const 現場 = 選中("填報方式") === "現場拍照";
-  const 內建相機 = 現場 && 要用內建相機(navigator.userAgent);
+  const 現場 = 選中("填報方式") === "現場拍照", 內建相機 = 現場 && 要用內建相機(navigator.userAgent);
   $("照片們").replaceChildren(...c.問項.filter((q) => q.類型 === "照片").map((q) => {
     const 有 = 狀態.照片[q.名稱];
-    const 文字 = 元("span", {}, q.名稱.replace("照片-", ""), ...選填(q));
-    const 動作 = 元("span", { className: "動作", textContent: 有 ? (內建相機 ? "重拍" : "重選") : 現場 ? "拍照" : "選照片" });
-    const 圖 = 有 ? [元("img", { src: "data:image/jpeg;base64," + 有, alt: "" })] : [];
+    if (有) {
+      const 去 = 元("button", { type: "button", className: "圖鈕" }, 圖示("close"));
+      去.setAttribute("aria-label", "移除" + q.名稱);
+      去.addEventListener("click", () => {
+        delete 狀態.照片[q.名稱];
+        if (現場 && !Object.keys(狀態.照片).length) 清時間地點(); // 全部重拍時，時間和地點也重新記
+        畫照片(c); 重查();
+      });
+      return 元("div", { className: "題" }, 元("p", { className: "照片標", textContent: q.名稱 }), 元("div", { className: "照片框" }, 元("img", { src: "data:image/jpeg;base64," + 有, alt: q.名稱 }), 去), 錯誤列(q.名稱));
+    }
     let 列;
     if (內建相機) {
-      列 = 元("button", { type: "button" }, ...圖, 文字, 動作);
+      列 = 元("button", { type: "button", className: "拍照欄" }, q.名稱, 圖示("camera"));
       列.addEventListener("click", () => 開相機(c, q.名稱));
     } else {
       const input = 元("input", { type: "file", accept: "image/*" });
       if (現場) input.setAttribute("capture", "environment");
-      input.setAttribute("aria-label", q.名稱);
       input.addEventListener("change", () => input.files[0] && 收照片(c, q.名稱, input.files[0]));
-      列 = 元("label", {}, input, ...圖, 文字, 動作);
+      列 = 元("label", { className: "拍照欄" }, input, q.名稱, 圖示("camera"));
     }
-    return 元("div", { className: "照片" + (有 ? " 有圖" : "") }, 列, 錯誤列(q.名稱));
+    return 元("div", { className: "題" }, 列, ...助(q), 錯誤列(q.名稱));
   }));
 }
 
-function 換作物(名) {
-  const c = 找作物(名);
-  $("其餘").hidden = $("送出列").hidden = !c;
-  if (!c) return;
-  const 上次 = 記住.讀("單位");
-  $("單位").replaceChildren(元("option", { value: "", textContent: "請選擇" }), ...c.單位.map((u) => 元("option", { textContent: u })), 元("option", { value: "其他", textContent: "其他" }));
-  $("單位").value = c.單位.includes(上次) ? 上次 : "";
-  if (c.單位.length === 1 && !$("單位").value) $("單位").value = c.單位[0];
-  $("其他單位").hidden = $("單位").value !== "其他";
-  狀態.照片 = {}; 狀態.送過 = false;
-  清時間地點();
-  畫問項(c); 畫照片(c); 清錯誤();
-  更新地圖大小();
-}
-
-/* ---------- 照片 ---------- */
 async function 收照片(c, 名, 檔) {
   const 這筆 = 狀態;
-  這筆.處理中++; $("送出").disabled = true;
+  這筆.處理中++; 這筆.動過 = true; $("儲存").disabled = true;
   // 第一張照片決定調查時間與拍照地點。
   if (選中("填報方式") === "現場拍照" && !這筆.時間) { 這筆.時間 = 台灣時間(); 畫時間(); if (!這筆.地點) 定位(); }
   try {
     const 圖 = await 縮圖(檔);
-    if (這筆 === 狀態 && $("作物").value === c.作物) { 這筆.照片[名] = 圖; 畫照片(c); 重查(); }
+    if (這筆 === 狀態) { 這筆.照片[名] = 圖; 畫照片(c); 重查(); }
   } catch {
-    const p = document.querySelector(`[data-錯="${CSS.escape(名)}"]`);
+    const p = 這筆 === 狀態 && document.querySelector(`#表 [data-錯="${CSS.escape(名)}"]`);
     if (p) p.textContent = "這張照片無法讀取，請重拍或換一張";
   }
   這筆.處理中--;
-  if (!狀態.處理中) $("送出").disabled = false;
+  if (!狀態.處理中) $("儲存").disabled = false;
 }
 
 /* ---------- 網頁內建相機（Android） ---------- */
@@ -463,6 +721,16 @@ async function 縮圖(檔) {
   } finally { URL.revokeObjectURL(url); }
 }
 
+// 首頁清單用的小圖
+async function 小圖(b64) {
+  const img = new Image();
+  img.src = "data:image/jpeg;base64," + b64;
+  await img.decode();
+  const 布 = 元("canvas", { width: 112, height: 112 }), 邊 = Math.min(img.naturalWidth, img.naturalHeight);
+  布.getContext("2d").drawImage(img, (img.naturalWidth - 邊) / 2, (img.naturalHeight - 邊) / 2, 邊, 邊, 0, 0, 112, 112);
+  return 布.toDataURL("image/jpeg", 0.7);
+}
+
 /* ---------- 時間與地點 ---------- */
 function 清時間地點() {
   狀態.時間 = ""; 狀態.地點 = null; 狀態.定位序++;
@@ -478,142 +746,198 @@ function 畫地點(訊息) {
   const p = 狀態.地點;
   $("地點文字").textContent = 訊息 || (p
     ? `${p.緯度.toFixed(5)}, ${p.經度.toFixed(5)}（${p.來源 === "定位" ? `定位，誤差約 ${Math.round(p.誤差)} 公尺` : "地圖點選"}）`
-    : 選中("填報方式") === "現場拍照" ? "拍第一張照片時自動定位" : "請在地圖上點選照片拍攝的位置");
+    : 選中("填報方式") === "現場拍照" ? "拍第一張照片時自動定位" : "請在下方地圖點選照片拍攝的位置");
   if (!地圖) return;
   if (標記) { 標記.remove(); 標記 = null; }
   if (p) {
-    標記 = L.circleMarker([p.緯度, p.經度], { radius: 10, color: "#fff", weight: 3, fillColor: "#b3261e", fillOpacity: 1 }).addTo(地圖);
+    標記 = L.circleMarker([p.緯度, p.經度], { radius: 10, color: "#fff", weight: 3, fillColor: "#0066dd", fillOpacity: 1 }).addTo(地圖);
     if (p.來源 === "定位") 地圖.setView([p.緯度, p.經度], 17);
   }
 }
-const 取位置 = (毫秒, 可用舊的) => new Promise((ok, no) => navigator.geolocation
-  ? navigator.geolocation.getCurrentPosition((g) => ok({ 經度: +g.coords.longitude.toFixed(7), 緯度: +g.coords.latitude.toFixed(7), 誤差: g.coords.accuracy }), no,
-    { enableHighAccuracy: true, timeout: 毫秒, maximumAge: 可用舊的 }) : no(new Error("不支援定位")));
-
 async function 定位() {
   const 這筆 = 狀態, 序 = ++這筆.定位序;
   畫地點("定位中…");
   try {
     const p = await 取位置(20000, 0);
-    if (這筆 !== 狀態 || 序 !== 這筆.定位序) return; // 期間換了作物或已在地圖點選
+    if (這筆 !== 狀態 || 序 !== 這筆.定位序) return; // 期間換了一筆或已在地圖點選
     這筆.地點 = { ...p, 來源: "定位" };
     畫地點(); 重查();
   } catch (e) {
     if (這筆 !== 狀態 || 序 !== 這筆.定位序) return;
-    畫地點(這筆.地點 ? "" : e.code === 1 ? "手機沒有允許定位。請到設定開啟，或直接在地圖上點選位置。" : "抓不到位置。請按「重新定位」，或直接在地圖上點選。");
+    畫地點(這筆.地點 ? "" : e.code === 1 ? "手機沒有允許定位。請到設定開啟，或在下方地圖點選位置。" : "抓不到位置。請按「重新定位」，或在下方地圖點選。");
   }
 }
 function 開地圖() {
+  if (地圖) return 地圖.invalidateSize();
   if (!window.L) { $("地圖").textContent = "地圖載入失敗，仍可用定位填報。"; return; }
+  $("地圖").textContent = "";
   地圖 = L.map("地圖").setView([23.7, 121], 7);
   const 層 = (名) => L.tileLayer(`https://wmts.nlsc.gov.tw/wmts/${名}/default/GoogleMapsCompatible/{z}/{y}/{x}`, { maxZoom: 20, attribution: "內政部國土測繪中心" });
   const 電子 = 層("EMAP").addTo(地圖);
   L.control.layers({ 電子地圖: 電子, 航照: 層("PHOTO2") }, null, { collapsed: false }).addTo(地圖);
   地圖.on("click", (e) => {
-    if ($("全部").disabled) return;
-    狀態.定位序++;
+    狀態.定位序++; 狀態.動過 = true;
     狀態.地點 = { 經度: +e.latlng.lng.toFixed(7), 緯度: +e.latlng.lat.toFixed(7), 來源: "地圖點選" };
     畫地點(); 重查();
   });
 }
-const 更新地圖大小 = () => 地圖 && 地圖.invalidateSize();
+$("定位").addEventListener("click", 定位);
 
-/* ---------- 送出 ---------- */
+/* ---------- 檢查與儲存 ---------- */
 function 組回報() {
   const 問項 = {};
   document.querySelectorAll("[data-單選]").forEach((f) => { const v = f.querySelector("input:checked"); if (v) 問項[f.dataset.單選] = v.value; });
+  document.querySelectorAll("[data-下拉]").forEach((s) => { if (s.value) 問項[s.dataset.下拉] = s.value; });
   document.querySelectorAll("[data-數字]").forEach((i) => { if (i.value !== "") 問項[i.dataset.數字] = Number(i.value); else if (i.validity.badInput) 問項[i.dataset.數字] = "看不懂的數字"; });
   const t = $("調查時間").value; // YYYY-MM-DDTHH:mm，有些瀏覽器會帶秒
   return {
-    事件編號: 狀態.編號, 作物: $("作物").value,
+    事件編號: 狀態.編號, 作物,
     單位: $("單位").value === "其他" ? $("其他單位").value.trim() : $("單位").value,
     拍攝者: $("拍攝者").value.trim(), 拍攝者類型: 選中("拍攝者類型"), 填報方式: 選中("填報方式"),
     調查時間: 選中("填報方式") === "現場拍照" ? 狀態.時間 : t && t.slice(0, 16).replace("T", " ") + ":00",
-    拍照座標: 狀態.地點, 上傳座標: null, 問項, 照片: 狀態.照片, 備註: $("備註").value.trim(),
+    拍照座標: 狀態.地點, 上傳座標: null, 問項, 照片: { ...狀態.照片 }, 備註: $("備註").value.trim(),
   };
 }
-function 清錯誤() { document.querySelectorAll("#表 .錯").forEach((p) => { p.textContent = ""; }); $("送出訊息").textContent = ""; }
-// 按過送出後，每補好一欄就更新紅字；不捲動畫面。
-function 重查() { if (狀態.送過 && !$("全部").disabled) 標錯誤(檢查回報(組回報(), 台灣時間())); }
+function 清錯誤() {
+  document.querySelectorAll("#表 [data-錯]").forEach((p) => { p.textContent = ""; p.parentElement.classList.remove("有錯"); });
+}
+// 按過儲存後，每補好一欄就更新紅字；不捲動畫面。
+function 重查() { if (狀態.送過) 標錯誤(檢查回報(組回報(), 台灣時間())); }
 function 標錯誤(們) {
   清錯誤();
   let 第一 = null;
   for (const e of 們) {
     const p = document.querySelector(`#表 [data-錯="${CSS.escape(e.欄位)}"]`);
     if (!p) continue;
-    p.textContent = e.訊息;
+    p.textContent = e.訊息; p.parentElement.classList.add("有錯");
     if (!第一 || p.compareDocumentPosition(第一) & Node.DOCUMENT_POSITION_FOLLOWING) 第一 = p;
   }
-  if (們.length) $("送出訊息").textContent = `還有 ${們.length} 個地方要補`;
   return 第一;
 }
-function 顯示錯誤(們) {
-  狀態.送過 = true;
-  const 第一 = 標錯誤(們);
-  (第一?.parentElement || $("送出訊息")).scrollIntoView({ block: "center" });
-}
-
 $("表").addEventListener("submit", async (e) => {
   e.preventDefault();
-  if ($("全部").disabled || 狀態.處理中) return;
+  if ($("儲存").disabled) return;
   const r = 組回報(), 錯 = 檢查回報(r, 台灣時間());
-  if (錯.length) return 顯示錯誤(錯);
-  清錯誤();
-  記住.寫($("單位").value === "其他" ? "其他單位" : "單位", r.單位); 記住.寫("拍攝者", r.拍攝者); 記住.寫("拍攝者類型", r.拍攝者類型);
-  $("全部").disabled = $("送出").disabled = true;
-  $("送出").textContent = "上傳中，請不要關閉…";
-  try {
-    r.上傳座標 = await 取位置(8000, 60000).catch(() => null);
-    const res = await 呼叫({ 動作: "送出", 通行碼: 記住.讀("通行碼") || $("通行碼").value.trim(), 回報: r }, 180000);
-    if (res.成功) 送完(r, res.重複);
-    else if (res.原因 === "通行碼") { 顯示("門"); $("門錯").textContent = "通行碼已更換，請重新輸入。剛才填的內容還在。"; }
-    else if (res.錯誤) 顯示錯誤(res.錯誤);
-    else $("送出訊息").textContent = res.訊息;
-  } catch {
-    $("送出訊息").textContent = "沒有收到送達確認。內容還在，請確認網路後再按一次送出，不會重複。";
+  if (錯.length) {
+    狀態.送過 = true;
+    標錯誤(錯)?.parentElement.scrollIntoView({ block: "center" });
+    return 提示(`請檢查必填欄位是否填寫完成（還有 ${錯.length} 處）`);
   }
-  $("全部").disabled = $("送出").disabled = false;
-  $("送出").textContent = "送出";
+  $("儲存").disabled = true;
+  try {
+    const 首張 = 找作物(作物).問項.map((q) => r.照片[q.名稱]).find(Boolean);
+    await 紀錄.新增({ 編號: r.事件編號, 作物, 調查時間: r.調查時間, 存檔: Date.now(), 縮圖: await 小圖(首張), 已傳: false, 退回: "" }, r);
+  } catch {
+    $("儲存").disabled = false;
+    return 提示("手機存不下這筆，可能是空間不足或使用無痕模式。請不要關閉網頁，清出空間後再按一次儲存。");
+  }
+  $("儲存").disabled = false;
+  navigator.storage?.persist?.(); // 請瀏覽器盡量不要自動清掉待上傳資料
+  記住.寫($("單位").value === "其他" ? "其他單位" : "單位", r.單位); 記住.寫("拍攝者", r.拍攝者); 記住.寫("拍攝者類型", r.拍攝者類型);
+  狀態.動過 = false;
+  提示("新增成功");
+  if ($("繼續").checked) await 新的一筆(作物);
+  else { await 去首頁(); 狀態 = 新狀態(); history.back(); }
+  if (記住.自動()) 上傳(false);
 });
 
-function 送完(r, 重複) {
-  $("完成文字").textContent = `${r.作物}，${Object.keys(r.照片).length} 張照片，調查時間 ${r.調查時間.slice(0, 16)}。`
-    + (重複 ? "這筆先前就已送達；如果重送前改過內容，修改不會存入，請告訴管理者。" : "");
-  狀態 = 新狀態();
-  $("備註").value = "";
-  換作物(r.作物);
-  顯示("完成"); $("完成標題").focus(); scrollTo(0, 0);
-}
-$("再填").addEventListener("click", () => { 顯示("表"); 更新地圖大小(); scrollTo(0, 0); });
-
-/* ---------- 啟動 ---------- */
-let 目前作物 = "";
-$("作物").replaceChildren(元("option", { value: "", textContent: "請選擇" }), ...作物設定.map((c) => 元("option", { textContent: c.作物 })));
-$("作物").addEventListener("change", () => {
-  if (Object.keys(狀態.照片).length && !confirm("換作物會清掉已拍的照片，確定要換嗎？")) { $("作物").value = 目前作物; return; }
-  目前作物 = $("作物").value; 換作物(目前作物);
-});
-$("單位").addEventListener("change", () => { $("其他單位").hidden = $("單位").value !== "其他"; });
-$("定位").addEventListener("click", 定位);
-const 畫拍攝者提示 = () => { $("拍攝者提示").textContent = 選中("拍攝者類型") === "帳號" ? "填 Field Watch 的帳號名稱。不清楚或忘記時，改選「姓名」。" : "填真實姓名。"; };
+/* ---------- 表單裡的切換 ---------- */
+$("單位").addEventListener("change", () => { $("其他單位題").hidden = $("單位").value !== "其他"; });
+const 畫拍攝者提示 = () => {
+  const 帳號 = 選中("拍攝者類型") === "帳號";
+  $("拍攝者標籤").textContent = 帳號 ? "Field Watch 帳號名稱" : "姓名";
+  $("拍攝者提示").textContent = 帳號 ? "不清楚或忘記時，改選「姓名」" : "請填真實姓名";
+};
 document.querySelectorAll('input[name="拍攝者類型"]').forEach((i) => i.addEventListener("change", 畫拍攝者提示));
 let 目前方式 = "現場拍照";
-document.querySelectorAll('input[name="填報方式"]').forEach((i) => i.addEventListener("change", () => {
-  if (Object.keys(狀態.照片).length && !confirm("改變照片來源會清掉已選的照片，確定要改嗎？")) {
-    document.querySelector(`input[name="填報方式"][value="${目前方式}"]`).checked = true; return;
+document.querySelectorAll('input[name="填報方式"]').forEach((i) => i.addEventListener("change", async () => {
+  const 選了 = 選中("填報方式"), 回 = (v) => { document.querySelector(`input[name="填報方式"][value="${v}"]`).checked = true; };
+  if (Object.keys(狀態.照片).length) {
+    回(目前方式);
+    if (!await 詢問("要改變照片來源？", "已經加入的照片會清掉。", "改變")) return;
+    回(選了);
   }
-  目前方式 = 選中("填報方式"); 狀態.照片 = {}; 清時間地點(); 畫照片(找作物($("作物").value));
+  目前方式 = 選了; 狀態.照片 = {}; 清時間地點(); 畫照片(找作物(作物)); 重查();
 }));
+$("表").addEventListener("input", (e) => { if (e.target.type !== "file" && e.target.id !== "繼續") 狀態.動過 = true; });
 $("表").addEventListener("change", (e) => { if (e.target.type !== "file") 重查(); });
-addEventListener("beforeunload", (e) => { if (Object.keys(狀態.照片).length) e.preventDefault(); });
-addEventListener("DOMContentLoaded", () => { 開地圖(); 畫地點(); });
+addEventListener("beforeunload", (e) => { if (!$("表").hidden && 狀態.動過) e.preventDefault(); });
 
+/* ---------- 啟動 ---------- */
 狀態 = 新狀態();
 $("拍攝者").value = 記住.讀("拍攝者");
 $("其他單位").value = 記住.讀("其他單位");
 if (記住.讀("拍攝者類型") === "姓名") document.querySelector('input[name="拍攝者類型"][value="姓名"]').checked = true;
 畫拍攝者提示(); 畫時間();
-顯示(記住.讀("通行碼") ? "表" : "門");
+addEventListener("DOMContentLoaded", () => {
+  if (記住.讀("通行碼")) { 去首頁(); 檢查待傳(); } else 顯示("門");
+});
+navigator.serviceWorker?.register("sw.js").catch(() => {});
+
+/* ---------- 手機裡的紀錄（IndexedDB） ----------
+   摘要：首頁要顯示的資料與縮圖；內容：待上傳的完整回報，上傳成功後刪掉。 */
+const 紀錄庫 = new Promise((ok, no) => {
+  const q = indexedDB.open("生育期調查", 1);
+  q.onupgradeneeded = () => { q.result.createObjectStore("摘要", { keyPath: "編號" }); q.result.createObjectStore("內容", { keyPath: "事件編號" }); };
+  q.onsuccess = () => ok(q.result);
+  q.onerror = () => no(q.error);
+});
+紀錄庫.catch(() => {});
+const 存取 = (方式, 做) => 紀錄庫.then((db) => new Promise((ok, no) => {
+  const t = db.transaction(["摘要", "內容"], 方式), r = 做(t.objectStore("摘要"), t.objectStore("內容"));
+  t.oncomplete = () => ok(r?.result);
+  t.onerror = t.onabort = () => no(t.error);
+}));
+const 紀錄 = {
+  列出: () => 存取("readonly", (摘要) => 摘要.getAll()),
+  內容: (id) => 存取("readonly", (_, 內容) => 內容.get(id)),
+  新增: (摘, 回報) => 存取("readwrite", (摘要, 內容) => { 內容.add(回報); return 摘要.add(摘); }),
+  改: (摘) => 存取("readwrite", (摘要) => 摘要.put(摘)),
+  標已傳: (摘) => 存取("readwrite", (摘要, 內容) => { 內容.delete(摘.編號); return 摘要.put({ ...摘, 已傳: true, 退回: "" }); }),
+  刪除: (id) => 存取("readwrite", (摘要, 內容) => { 內容.delete(id); return 摘要.delete(id); }),
+};
+
+/* ---------- 上傳 ----------
+   一次一筆。被退回的只有按「全部上傳」才會再試；斷線或伺服器忙碌就停下，資料留在手機。 */
+let 正在傳 = "", 忙 = false, 再跑 = false, 重試鐘;
+async function 上傳(手動, 重試) {
+  if (忙) { 再跑 = true; return; }
+  if (!記住.讀("通行碼")) return;
+  忙 = true; clearTimeout(重試鐘);
+  let 成功 = 0, 話 = "";
+  try {
+    const 試過 = new Set();
+    let 位置;
+    for (;;) {
+      const 下 = (await 紀錄.列出()).filter((s) => !s.已傳 && !試過.has(s.編號) && (手動 || !s.退回)).sort((a, b) => a.存檔 - b.存檔)[0];
+      if (!下) break;
+      試過.add(下.編號); 正在傳 = 下.編號; 畫首頁();
+      const 回報 = await 紀錄.內容(下.編號);
+      if (!回報) continue; // 剛被刪掉
+      if (位置 === undefined) 位置 = await 取位置(8000, 60000).catch(() => null);
+      const 碼 = 記住.讀("通行碼");
+      const res = await 呼叫({ 動作: "送出", 通行碼: 碼, 回報: { ...回報, 上傳座標: 位置 } }, 180000);
+      if (res.成功) { await 紀錄.標已傳(下); 成功++; }
+      else if (res.原因 === "通行碼") { if (記住.讀("通行碼") === 碼) 記住.寫("通行碼", ""); 話 = "通行碼已更換，請重新輸入。資料還在手機裡。"; break; }
+      else if (res.錯誤) await 紀錄.改({ ...下, 退回: res.錯誤.map((e) => `${e.欄位}：${e.訊息}`).join("；") });
+      else { 話 = res.訊息 + "。資料還在手機裡。"; break; }
+    }
+    const 剩 = (await 紀錄.列出()).filter((s) => s.退回).length;
+    if (!話 && 剩) 話 = `有 ${剩} 筆被退回，請看首頁的說明`;
+    else if (!話 && 成功) 話 = `已上傳 ${成功} 筆`;
+    else if (!話 && 手動) 話 = "沒有待上傳的資料";
+  } catch {
+    話 = "目前連不上，資料還在手機裡，有網路時會再上傳";
+    if (!記住.自動()) 話 = "目前連不上，資料還在手機裡，請稍後再按全部上傳";
+    // 訊號弱時瀏覽器不會通知「恢復連線」，所以網頁開著時每分鐘再試，不重複跳提示。
+    else { 重試鐘 = setTimeout(() => 記住.自動() && 上傳(false, true), 60000); if (重試) 話 = ""; }
+  }
+  忙 = false; 正在傳 = "";
+  await 畫首頁();
+  if (話) 提示(話);
+  if (!記住.讀("通行碼") && $("表").hidden) 要通行碼(話);
+  if (再跑) { 再跑 = false; 上傳(false); }
+}
 
 </script>
 </body>
